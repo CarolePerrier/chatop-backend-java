@@ -20,6 +20,8 @@ import com.chatop.dto.UserResponse;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
+import com.chatop.exception.InvalidCredentialsException;
+
 @Service
 public class AuthService {
 
@@ -65,12 +67,11 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
 
         User user = userRepository.findByEmail(request.email())
-            .orElseThrow(() -> new IllegalArgumentException(
-                    "Identifiants incorrects"));
+            .orElseThrow(InvalidCredentialsException::new);
 
         if (request.password().getBytes(StandardCharsets.UTF_8).length > 72
                 || !passwordEncoder.matches(request.password(), user.getPassword())) {
-            throw new IllegalArgumentException("Identifiants incorrects");
+            throw new InvalidCredentialsException();
         }
 
         String token = jwtService.generateToken(user);
