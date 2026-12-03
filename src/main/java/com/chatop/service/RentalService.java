@@ -6,19 +6,32 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.chatop.dto.RentalResponse;
 import com.chatop.dto.RentalsResponse;
+import com.chatop.dto.RentalRequest;
+import com.chatop.dto.MessageResponse;
 import com.chatop.entity.Rental;
+import com.chatop.entity.User;
 import com.chatop.repository.RentalRepository;
+import com.chatop.repository.UserRepository;
 
 @Service
 public class RentalService {
 
     private final RentalRepository rentalRepository;
+    private final UserRepository userRepository;
+    private final FileStorageService fileStorageService;
 
-    public RentalService(RentalRepository rentalRepository) {
+    public RentalService(
+            RentalRepository rentalRepository,
+            UserRepository userRepository,
+            FileStorageService fileStorageService) {
+
         this.rentalRepository = rentalRepository;
+        this.userRepository = userRepository;
+        this.fileStorageService = fileStorageService;
     }
 
     @Transactional(readOnly = true)
@@ -41,6 +54,33 @@ public class RentalService {
                         "Location introuvable"));
 
         return toResponse(rental);
+    }
+
+    @Transactional
+    public MessageResponse createRental(
+            RentalRequest request,
+            MultipartFile picture,
+            Integer userId) {
+
+        User owner = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Utilisateur introuvable"));
+
+        String filename = fileStorageService.store(picture);
+
+        Rental rental = new Rental();
+
+        rental.setName(request.name());
+        rental.setSurface(request.surface());
+        rental.setPrice(request.price());
+        rental.setDescription(request.description());
+        rental.setPicture("/uploads/" + filename);
+        rental.setOwner(owner);
+
+        rentalRepository.save(rental);
+
+        return new MessageResponse("Rental created !");
     }
 
     private RentalResponse toResponse(Rental rental) {
