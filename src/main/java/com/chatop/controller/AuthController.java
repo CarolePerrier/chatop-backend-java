@@ -18,6 +18,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 import com.chatop.dto.UserResponse;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -29,6 +32,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
     }
