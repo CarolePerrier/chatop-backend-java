@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.chatop.dto.RentalResponse;
 import com.chatop.dto.RentalsResponse;
 import com.chatop.dto.RentalRequest;
+import com.chatop.dto.RentalCreateSchema;
 import com.chatop.dto.MessageResponse;
 import com.chatop.service.RentalService;
 
@@ -30,11 +31,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 @RestController
 @RequestMapping("/api/rentals")
-@Tag(name = "Locations",
-     description = "Consultation, création et modification des locations")
+@Tag(
+        name = "Locations",
+        description = "Consultation, création et modification des locations")
 @SecurityRequirement(name = "bearerAuth")
 public class RentalController {
 
@@ -83,7 +86,24 @@ public class RentalController {
     @Operation(
             summary = "Créer une location",
             description = "Crée une location avec une image et associe "
-                        + "l'utilisateur authentifié comme propriétaire")
+                        + "l'utilisateur authentifié comme propriétaire",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    required = true,
+                    content = @Content(
+                            mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
+                            schema = @Schema(
+                                    implementation = RentalCreateSchema.class,
+                                    requiredProperties = {
+                                            "name",
+                                            "surface",
+                                            "price",
+                                            "description",
+                                            "picture"
+                                    }
+                            )
+                    )
+            )
+    )
     @ApiResponses({
             @ApiResponse(responseCode = "201",
                          description = "Location créée avec succès"),
@@ -102,7 +122,6 @@ public class RentalController {
     public MessageResponse createRental(
             @Valid @ModelAttribute RentalRequest request,
 
-            @Parameter(description = "Image de la location")
             @RequestParam("picture") MultipartFile picture,
 
             @Parameter(hidden = true)
