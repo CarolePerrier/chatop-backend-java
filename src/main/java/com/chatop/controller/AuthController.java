@@ -2,27 +2,34 @@ package com.chatop.controller;
 
 import jakarta.validation.Valid;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.chatop.dto.AuthResponse;
 import com.chatop.dto.RegisterRequest;
 import com.chatop.dto.LoginRequest;
+import com.chatop.dto.UserResponse;
 import com.chatop.service.AuthService;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
-
-import com.chatop.dto.UserResponse;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ResponseStatus;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.media.Content;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "Authentification",
+     description = "Inscription, connexion et profil utilisateur")
 public class AuthController {
 
     private final AuthService authService;
@@ -31,19 +38,58 @@ public class AuthController {
         this.authService = authService;
     }
 
+    @Operation(
+            summary = "Créer un compte",
+            description = "Enregistre un nouvel utilisateur et retourne un JWT")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201",
+                         description = "Compte créé avec succès"),
+            @ApiResponse(responseCode = "400",
+                         description = "Données invalides ou email déjà utilisé",
+                         content = @Content)
+    })
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
     }
 
+    @Operation(
+            summary = "Se connecter",
+            description = "Authentifie un utilisateur et retourne un JWT")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                         description = "Connexion réussie"),
+            @ApiResponse(responseCode = "400",
+                         description = "Données invalides",
+                         content = @Content),
+            @ApiResponse(responseCode = "401",
+                         description = "Identifiants incorrects",
+                         content = @Content)
+    })
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }
 
+    @Operation(
+            summary = "Consulter son profil",
+            description = "Retourne les informations de l'utilisateur authentifié")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                         description = "Profil utilisateur récupéré"),
+            @ApiResponse(responseCode = "401",
+                         description = "JWT absent ou invalide",
+                         content = @Content),
+            @ApiResponse(responseCode = "404",
+                         description = "Utilisateur introuvable",
+                         content = @Content)
+    })
     @GetMapping("/me")
-    public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
+    public UserResponse me(
+            @Parameter(hidden = true)
+            @AuthenticationPrincipal Jwt jwt) {
 
         Integer userId = Integer.valueOf(jwt.getSubject());
 

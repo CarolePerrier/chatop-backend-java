@@ -1,17 +1,31 @@
 package com.chatop.controller;
 
-import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
+
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-
-import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.chatop.dto.MessageRequest;
 import com.chatop.dto.MessageResponse;
 import com.chatop.service.MessageService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.media.Content;
+
 @RestController
 @RequestMapping("/api/messages")
+@Tag(name = "Messages",
+     description = "Envoi de messages concernant les locations")
+@SecurityRequirement(name = "bearerAuth")
 public class MessageController {
 
     private final MessageService messageService;
@@ -20,9 +34,32 @@ public class MessageController {
         this.messageService = messageService;
     }
 
+    @Operation(
+            summary = "Envoyer un message",
+            description = "Enregistre un message concernant une location. "
+                        + "L'identifiant de l'expéditeur doit correspondre "
+                        + "à celui de l'utilisateur authentifié.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                         description = "Message envoyé avec succès"),
+            @ApiResponse(responseCode = "400",
+                         description = "Données invalides, message vide ou trop long",
+                         content = @Content),
+            @ApiResponse(responseCode = "401",
+                         description = "JWT absent ou invalide",
+                         content = @Content),
+            @ApiResponse(responseCode = "403",
+                         description = "Identité de l'expéditeur invalide",
+                         content = @Content),
+            @ApiResponse(responseCode = "404",
+                         description = "Location ou utilisateur introuvable",
+                         content = @Content)
+    })
     @PostMapping
     public MessageResponse sendMessage(
             @Valid @RequestBody MessageRequest request,
+
+            @Parameter(hidden = true)
             @AuthenticationPrincipal Jwt jwt) {
 
         Integer userId = Integer.valueOf(jwt.getSubject());

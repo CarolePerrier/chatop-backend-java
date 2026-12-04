@@ -8,6 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -22,10 +23,19 @@ import com.chatop.dto.RentalRequest;
 import com.chatop.dto.MessageResponse;
 import com.chatop.service.RentalService;
 
-import org.springframework.web.bind.annotation.PutMapping;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.media.Content;
 
 @RestController
 @RequestMapping("/api/rentals")
+@Tag(name = "Locations",
+     description = "Consultation, création et modification des locations")
+@SecurityRequirement(name = "bearerAuth")
 public class RentalController {
 
     private final RentalService rentalService;
@@ -34,33 +44,106 @@ public class RentalController {
         this.rentalService = rentalService;
     }
 
+    @Operation(
+            summary = "Consulter toutes les locations",
+            description = "Retourne la liste des locations disponibles")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                         description = "Liste des locations récupérée"),
+            @ApiResponse(responseCode = "401",
+                         description = "JWT absent ou invalide",
+                         content = @Content)
+    })
     @GetMapping
     public RentalsResponse getAllRentals() {
         return rentalService.getAllRentals();
     }
 
+    @Operation(
+            summary = "Consulter une location",
+            description = "Retourne les informations d'une location par son identifiant")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                         description = "Location récupérée"),
+            @ApiResponse(responseCode = "401",
+                         description = "JWT absent ou invalide",
+                         content = @Content),
+            @ApiResponse(responseCode = "404",
+                         description = "Location introuvable",
+                         content = @Content)
+    })
     @GetMapping("/{id}")
-    public RentalResponse getRentalById(@PathVariable Integer id) {
+    public RentalResponse getRentalById(
+            @Parameter(description = "Identifiant de la location", example = "2")
+            @PathVariable Integer id) {
+
         return rentalService.getRentalById(id);
     }
 
+    @Operation(
+            summary = "Créer une location",
+            description = "Crée une location avec une image et associe "
+                        + "l'utilisateur authentifié comme propriétaire")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201",
+                         description = "Location créée avec succès"),
+            @ApiResponse(responseCode = "400",
+                         description = "Données ou image invalides",
+                         content = @Content),
+            @ApiResponse(responseCode = "401",
+                         description = "JWT absent ou invalide",
+                         content = @Content),
+            @ApiResponse(responseCode = "404",
+                         description = "Utilisateur introuvable",
+                         content = @Content)
+    })
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public MessageResponse createRental(
             @Valid @ModelAttribute RentalRequest request,
+
+            @Parameter(description = "Image de la location")
             @RequestParam("picture") MultipartFile picture,
+
+            @Parameter(hidden = true)
             @AuthenticationPrincipal Jwt jwt) {
 
         Integer userId = Integer.valueOf(jwt.getSubject());
 
         return rentalService.createRental(request, picture, userId);
     }
+
+    @Operation(
+            summary = "Modifier une location",
+            description = "Modifie les informations d'une location. "
+                        + "Seul son propriétaire peut effectuer cette opération. "
+                        + "L'image existante est conservée.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                         description = "Location modifiée avec succès"),
+            @ApiResponse(responseCode = "400",
+                         description = "Données invalides",
+                         content = @Content),
+            @ApiResponse(responseCode = "401",
+                         description = "JWT absent ou invalide",
+                         content = @Content),
+            @ApiResponse(responseCode = "403",
+                         description = "L'utilisateur n'est pas le propriétaire",
+                         content = @Content),
+            @ApiResponse(responseCode = "404",
+                         description = "Location introuvable",
+                         content = @Content)
+    })
     @PutMapping(
             value = "/{id}",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public MessageResponse updateRental(
+            @Parameter(description = "Identifiant de la location", example = "2")
             @PathVariable Integer id,
+
             @Valid @ModelAttribute RentalRequest request,
+
+            @Parameter(hidden = true)
             @AuthenticationPrincipal Jwt jwt) {
 
         Integer userId = Integer.valueOf(jwt.getSubject());

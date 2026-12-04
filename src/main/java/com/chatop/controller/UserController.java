@@ -8,8 +8,19 @@ import org.springframework.web.bind.annotation.RestController;
 import com.chatop.dto.UserResponse;
 import com.chatop.service.UserService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.media.Content;
+
 @RestController
 @RequestMapping("/api/user")
+@Tag(name = "Utilisateurs",
+     description = "Consultation des informations des utilisateurs")
+@SecurityRequirement(name = "bearerAuth")
 public class UserController {
 
     private final UserService userService;
@@ -18,8 +29,25 @@ public class UserController {
         this.userService = userService;
     }
 
+    @Operation(
+            summary = "Consulter un utilisateur",
+            description = "Retourne les informations d'un utilisateur "
+                        + "par son identifiant, sans exposer son mot de passe")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                         description = "Utilisateur récupéré"),
+            @ApiResponse(responseCode = "401",
+                         description = "JWT absent ou invalide",
+                         content = @Content),
+            @ApiResponse(responseCode = "404",
+                         description = "Utilisateur introuvable",
+                         content = @Content)
+    })
     @GetMapping("/{id}")
-    public UserResponse getUserById(@PathVariable("id") Integer id) {
+    public UserResponse getUserById(
+            @Parameter(description = "Identifiant de l'utilisateur", example = "8")
+            @PathVariable("id") Integer id) {
+
         return userService.getUserById(id);
     }
 }
