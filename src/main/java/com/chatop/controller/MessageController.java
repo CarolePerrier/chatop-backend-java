@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.chatop.dto.ErrorResponse;
+import com.chatop.dto.HttpErrorResponse;
 import com.chatop.dto.MessageRequest;
 import com.chatop.dto.MessageResponse;
 import com.chatop.service.MessageService;
@@ -20,6 +22,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 @RestController
 @RequestMapping("/api/messages")
@@ -43,17 +46,23 @@ public class MessageController {
             @ApiResponse(responseCode = "200",
                          description = "Message envoyé avec succès"),
             @ApiResponse(responseCode = "400",
-                         description = "Données invalides, message vide ou trop long",
-                         content = @Content),
+                         description = "Données invalides",
+                         content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401",
                          description = "JWT absent ou invalide",
                          content = @Content),
             @ApiResponse(responseCode = "403",
                          description = "Identité de l'expéditeur invalide",
-                         content = @Content),
+                         content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = HttpErrorResponse.class))),
             @ApiResponse(responseCode = "404",
                          description = "Location ou utilisateur introuvable",
-                         content = @Content)
+                         content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = HttpErrorResponse.class)))
     })
     @PostMapping
     public MessageResponse sendMessage(

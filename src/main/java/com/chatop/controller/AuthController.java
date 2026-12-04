@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.chatop.dto.AuthResponse;
+import com.chatop.dto.ErrorResponse;
+import com.chatop.dto.HttpErrorResponse;
 import com.chatop.dto.RegisterRequest;
 import com.chatop.dto.LoginRequest;
 import com.chatop.dto.UserResponse;
@@ -25,6 +27,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -46,7 +49,9 @@ public class AuthController {
                          description = "Compte créé avec succès"),
             @ApiResponse(responseCode = "400",
                          description = "Données invalides ou email déjà utilisé",
-                         content = @Content)
+                         content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -58,14 +63,18 @@ public class AuthController {
             summary = "Se connecter",
             description = "Authentifie un utilisateur et retourne un JWT")
     @ApiResponses({
-            @ApiResponse(responseCode = "200",
+        @ApiResponse(responseCode = "200",
                          description = "Connexion réussie"),
-            @ApiResponse(responseCode = "400",
+        @ApiResponse(responseCode = "400",
                          description = "Données invalides",
-                         content = @Content),
-            @ApiResponse(responseCode = "401",
+                         content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class))),
+        @ApiResponse(responseCode = "401",
                          description = "Identifiants incorrects",
-                         content = @Content)
+                         content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
@@ -84,7 +93,9 @@ public class AuthController {
                          content = @Content),
             @ApiResponse(responseCode = "404",
                          description = "Utilisateur introuvable",
-                         content = @Content)
+                         content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = HttpErrorResponse.class)))
     })
     @GetMapping("/me")
     public UserResponse me(

@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.chatop.dto.HttpErrorResponse;
 import com.chatop.dto.UserResponse;
 import com.chatop.service.UserService;
 
@@ -15,6 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 @RestController
 @RequestMapping("/api/user")
@@ -41,7 +43,9 @@ public class UserController {
                          content = @Content),
             @ApiResponse(responseCode = "404",
                          description = "Utilisateur introuvable",
-                         content = @Content)
+                         content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = HttpErrorResponse.class)))
     })
     @GetMapping("/{id}")
     public UserResponse getUserById(
