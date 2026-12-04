@@ -22,6 +22,8 @@ import com.chatop.dto.RentalRequest;
 import com.chatop.dto.MessageResponse;
 import com.chatop.service.RentalService;
 
+import org.springframework.web.bind.annotation.PutMapping;
+
 @RestController
 @RequestMapping("/api/rentals")
 public class RentalController {
@@ -52,5 +54,17 @@ public class RentalController {
         Integer userId = Integer.valueOf(jwt.getSubject());
 
         return rentalService.createRental(request, picture, userId);
+    }
+    @PutMapping(
+            value = "/{id}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public MessageResponse updateRental(
+            @PathVariable Integer id,
+            @Valid @ModelAttribute RentalRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        Integer userId = Integer.valueOf(jwt.getSubject());
+
+        return rentalService.updateRental(id, request, userId);
     }
 }

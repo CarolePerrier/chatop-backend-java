@@ -83,18 +83,45 @@ public class RentalService {
         return new MessageResponse("Rental created !");
     }
 
+    @Transactional
+    public MessageResponse updateRental(
+        Integer id,
+        RentalRequest request,
+        Integer userId) {
+
+        Rental rental = rentalRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Location introuvable"));
+
+        if (!rental.getOwner().getId().equals(userId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Vous n'êtes pas le propriétaire de cette location");
+        }
+
+        rental.setName(request.name());
+        rental.setSurface(request.surface());
+        rental.setPrice(request.price());
+        rental.setDescription(request.description());
+
+        rentalRepository.save(rental);
+
+        return new MessageResponse("Rental updated !");
+    }
+
     private RentalResponse toResponse(Rental rental) {
 
         return new RentalResponse(
-                rental.getId(),
-                rental.getName(),
-                rental.getSurface(),
-                rental.getPrice(),
-                rental.getPicture(),
-                rental.getDescription(),
-                rental.getOwner().getId(),
-                rental.getCreatedAt(),
-                rental.getUpdatedAt()
+            rental.getId(),
+            rental.getName(),
+            rental.getSurface(),
+            rental.getPrice(),
+            rental.getPicture(),
+            rental.getDescription(),
+            rental.getOwner().getId(),
+            rental.getCreatedAt(),
+            rental.getUpdatedAt()
         );
     }
 }
