@@ -29,6 +29,10 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+/**
+ * Contrôleur REST chargé de l'inscription, de l'authentification
+ * et de la consultation du profil utilisateur.
+ */
 @RestController
 @RequestMapping("/api/auth")
 @Tag(name = "Authentification",
@@ -37,10 +41,21 @@ public class AuthController {
 
     private final AuthService authService;
 
+    /**
+     * Initialise le contrôleur avec le service d'authentification.
+     *
+     * @param authService service chargé de la gestion de l'authentification
+     */
     public AuthController(AuthService authService) {
         this.authService = authService;
     }
 
+    /**
+     * Enregistre un nouvel utilisateur à partir des données d'inscription.
+     *
+     * @param request données d'inscription de l'utilisateur
+     * @return réponse contenant le jeton JWT généré
+     */
     @Operation(
             summary = "Créer un compte",
             description = "Enregistre un nouvel utilisateur et retourne un JWT")
@@ -59,6 +74,12 @@ public class AuthController {
         return authService.register(request);
     }
 
+    /**
+     * Authentifie un utilisateur à partir de ses identifiants.
+     *
+     * @param request identifiants de connexion de l'utilisateur
+     * @return réponse contenant le jeton JWT généré
+     */
     @Operation(
             summary = "Se connecter",
             description = "Authentifie un utilisateur et retourne un JWT")
@@ -81,6 +102,12 @@ public class AuthController {
         return authService.login(request);
     }
 
+    /**
+     * Récupère le profil de l'utilisateur authentifié à partir de son JWT.
+     *
+     * @param jwt jeton JWT de l'utilisateur authentifié
+     * @return informations du profil utilisateur sans le mot de passe
+     */
     @Operation(
             summary = "Consulter son profil",
             description = "Retourne les informations de l'utilisateur authentifié")

@@ -35,6 +35,10 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+/**
+ * Contrôleur REST chargé de la consultation, de la création
+ * et de la modification des locations.
+ */
 @RestController
 @RequestMapping("/api/rentals")
 @Tag(
@@ -45,10 +49,20 @@ public class RentalController {
 
     private final RentalService rentalService;
 
+    /**
+     * Initialise le contrôleur avec le service de gestion des locations.
+     *
+     * @param rentalService service chargé de la gestion des locations
+     */
     public RentalController(RentalService rentalService) {
         this.rentalService = rentalService;
     }
 
+    /**
+     * Récupère la liste de toutes les locations disponibles.
+     *
+     * @return réponse contenant la liste des locations
+     */
     @Operation(
             summary = "Consulter toutes les locations",
             description = "Retourne la liste des locations disponibles")
@@ -64,6 +78,12 @@ public class RentalController {
         return rentalService.getAllRentals();
     }
 
+    /**
+     * Récupère les informations d'une location à partir de son identifiant.
+     *
+     * @param id identifiant unique de la location
+     * @return informations détaillées de la location
+     */
     @Operation(
             summary = "Consulter une location",
             description = "Retourne les informations d'une location par son identifiant")
@@ -87,6 +107,15 @@ public class RentalController {
         return rentalService.getRentalById(id);
     }
 
+    /**
+     * Crée une nouvelle location avec une image et associe
+     * l'utilisateur authentifié comme propriétaire.
+     *
+     * @param request données de création de la location
+     * @param picture fichier image associé à la location
+     * @param jwt jeton JWT permettant d'identifier le propriétaire
+     * @return réponse contenant le message de confirmation de création
+     */
     @Operation(
             summary = "Créer une location",
             description = "Crée une location avec une image et associe "
@@ -140,6 +169,15 @@ public class RentalController {
         return rentalService.createRental(request, picture, userId);
     }
 
+    /**
+     * Modifie une location existante à la demande de son propriétaire.
+     * L'image existante est conservée.
+     *
+     * @param id identifiant unique de la location
+     * @param request nouvelles données de la location
+     * @param jwt jeton JWT permettant d'identifier l'utilisateur authentifié
+     * @return réponse contenant le message de confirmation de modification
+     */
     @Operation(
             summary = "Modifier une location",
             description = "Modifie les informations d'une location. "

@@ -24,6 +24,10 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+/**
+ * Contrôleur REST chargé de l'envoi des messages
+ * concernant les locations.
+ */
 @RestController
 @RequestMapping("/api/messages")
 @Tag(name = "Messages",
@@ -33,10 +37,23 @@ public class MessageController {
 
     private final MessageService messageService;
 
+    /**
+     * Initialise le contrôleur avec le service de gestion des messages.
+     *
+     * @param messageService service chargé de la gestion des messages
+     */
     public MessageController(MessageService messageService) {
         this.messageService = messageService;
     }
 
+    /**
+     * Enregistre un message concernant une location en vérifiant
+     * que l'expéditeur correspond à l'utilisateur authentifié.
+     *
+     * @param request données du message à envoyer
+     * @param jwt jeton JWT permettant d'identifier l'expéditeur
+     * @return réponse contenant le message de confirmation d'envoi
+     */
     @Operation(
             summary = "Envoyer un message",
             description = "Enregistre un message concernant une location. "

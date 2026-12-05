@@ -18,6 +18,10 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+/**
+ * Contrôleur REST chargé de la consultation
+ * des informations des utilisateurs.
+ */
 @RestController
 @RequestMapping("/api/user")
 @Tag(name = "Utilisateurs",
@@ -27,10 +31,22 @@ public class UserController {
 
     private final UserService userService;
 
+    /**
+     * Initialise le contrôleur avec le service de gestion des utilisateurs.
+     *
+     * @param userService service chargé de la gestion des utilisateurs
+     */
     public UserController(UserService userService) {
         this.userService = userService;
     }
 
+    /**
+     * Récupère les informations d'un utilisateur à partir de son identifiant,
+     * sans exposer son mot de passe.
+     *
+     * @param id identifiant unique de l'utilisateur
+     * @return informations de l'utilisateur
+     */
     @Operation(
             summary = "Consulter un utilisateur",
             description = "Retourne les informations d'un utilisateur "
