@@ -134,46 +134,45 @@ cd chatop-backend-java
 
 ### 6.2. Initialiser la base de données
 
-Se connecter à MySQL avec un compte administrateur.
-
-Créer la base de données :
-
-```sql
-CREATE DATABASE chatop_db
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
-
-USE chatop_db;
-```
-
-Exécuter ensuite le script SQL fourni dans :
+Se connecter à MySQL avec un compte administrateur, puis ouvrir et
+exécuter intégralement le script SQL fourni dans :
 
 ```text
 database/schema.sql
 ```
 
-Ce script permet de créer les trois tables nécessaires au fonctionnement de l'application :
+Ce script réalise automatiquement les opérations suivantes :
 
-- USERS
-- RENTALS
-- MESSAGES
+- Création de la base de données `chatop_db` avec l'encodage utf8mb4.
+- Création des trois tables USERS, RENTALS et MESSAGES.
+- Création des clés primaires et des clés étrangères.
+- Création de l'index unique sur l'adresse e-mail des utilisateurs.
+- Création d'un compte MySQL dédié à l'application.
+- Attribution des privilèges nécessaires.
+- Vérification des tables, des privilèges et des relations.
 
-Il définit également les clés primaires, les clés étrangères et l'index unique sur l'adresse e-mail des utilisateurs.
+Ce script est destiné à une installation neuve.
+Il ne doit pas être exécuté sur une base déjà initialisée.
 
-### 6.3. Créer un utilisateur MySQL dédié
+### 6.3. Récupérer les identifiants MySQL
 
-Il est recommandé de ne pas utiliser le compte administrateur root pour la connexion de l'application.
+Le script SQL crée automatiquement le compte applicatif
+`chatop_user`@`localhost` avec un mot de passe généré
+aléatoirement par MySQL.
 
-```sql
-CREATE USER 'chatop_user'@'localhost'
-IDENTIFIED BY 'A_REMPLACER_PAR_UN_MOT_DE_PASSE_FORT';
+Récupérer le mot de passe affiché dans le résultat de la commande
+CREATE USER et le conserver de manière sécurisée.
 
-GRANT SELECT, INSERT, UPDATE, DELETE
-ON chatop_db.*
-TO 'chatop_user'@'localhost';
-```
+Ce mot de passe sera utilisé pour renseigner la variable
+d'environnement `DB_PASSWORD` lors de l'étape suivante.
 
-Hibernate est configuré avec `ddl-auto=validate` afin de vérifier la conformité du schéma sans modifier automatiquement sa structure.
+Le compte applicatif dispose uniquement des privilèges SELECT,
+INSERT, UPDATE et DELETE sur la base `chatop_db`.
+
+L'application n'utilise pas le compte administrateur root.
+
+Hibernate est configuré avec `ddl-auto=validate` afin de vérifier
+la conformité du schéma sans modifier automatiquement sa structure.
 
 ## 7. Configuration des variables d'environnement
 
