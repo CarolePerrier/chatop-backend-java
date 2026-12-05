@@ -1,26 +1,21 @@
 package com.chatop.service;
 
-import org.springframework.stereotype.Service;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
-import com.chatop.repository.UserRepository;
-import com.chatop.security.JwtService;
-
 import java.nio.charset.StandardCharsets;
 
-import org.springframework.transaction.annotation.Transactional;
-
-import com.chatop.dto.RegisterRequest;
-import com.chatop.dto.AuthResponse;
-import com.chatop.entity.User;
-
-import com.chatop.dto.LoginRequest;
-
-import com.chatop.dto.UserResponse;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.chatop.dto.AuthResponse;
+import com.chatop.dto.LoginRequest;
+import com.chatop.dto.RegisterRequest;
+import com.chatop.dto.UserResponse;
+import com.chatop.entity.User;
 import com.chatop.exception.InvalidCredentialsException;
+import com.chatop.repository.UserRepository;
+import com.chatop.security.JwtService;
 
 @Service
 public class AuthService {

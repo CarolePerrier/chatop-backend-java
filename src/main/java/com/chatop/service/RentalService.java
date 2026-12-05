@@ -2,16 +2,16 @@ package com.chatop.service;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.chatop.dto.MessageResponse;
+import com.chatop.dto.RentalRequest;
 import com.chatop.dto.RentalResponse;
 import com.chatop.dto.RentalsResponse;
-import com.chatop.dto.RentalRequest;
-import com.chatop.dto.MessageResponse;
 import com.chatop.entity.Rental;
 import com.chatop.entity.User;
 import com.chatop.repository.RentalRepository;
