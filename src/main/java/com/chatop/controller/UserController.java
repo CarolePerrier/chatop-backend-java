@@ -1,5 +1,6 @@
 package com.chatop.controller;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -64,10 +65,10 @@ public class UserController {
                             schema = @Schema(implementation = HttpErrorResponse.class)))
     })
     @GetMapping("/{id}")
-    public UserResponse getUserById(
+    public ResponseEntity<UserResponse> getUserById(
             @Parameter(description = "Identifiant de l'utilisateur", example = "8")
             @PathVariable("id") Integer id) {
 
-        return userService.getUserById(id);
+        return ResponseEntity.ok(userService.getUserById(id));
     }
 }

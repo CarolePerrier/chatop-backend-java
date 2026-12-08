@@ -2,6 +2,7 @@ package com.chatop.controller;
 
 import jakarta.validation.Valid;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -82,7 +83,7 @@ public class MessageController {
                             schema = @Schema(implementation = HttpErrorResponse.class)))
     })
     @PostMapping
-    public MessageResponse sendMessage(
+    public ResponseEntity<MessageResponse> sendMessage(
             @Valid @RequestBody MessageRequest request,
 
             @Parameter(hidden = true)
@@ -90,6 +91,6 @@ public class MessageController {
 
         Integer userId = Integer.valueOf(jwt.getSubject());
 
-        return messageService.sendMessage(request, userId);
+        return ResponseEntity.ok(messageService.sendMessage(request, userId));
     }
 }
