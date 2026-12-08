@@ -15,6 +15,7 @@ import com.chatop.repository.RentalRepository;
 import com.chatop.repository.UserRepository;
 
 @Service
+@Transactional
 public class MessageService {
 
     private final MessageRepository messageRepository;
@@ -31,7 +32,6 @@ public class MessageService {
         this.userRepository = userRepository;
     }
 
-    @Transactional
     public MessageResponse sendMessage(
             MessageRequest request,
             Integer userId) {

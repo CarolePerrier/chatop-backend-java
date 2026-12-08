@@ -18,6 +18,7 @@ import com.chatop.repository.RentalRepository;
 import com.chatop.repository.UserRepository;
 
 @Service
+@Transactional
 public class RentalService {
 
     private final RentalRepository rentalRepository;
@@ -56,7 +57,6 @@ public class RentalService {
         return toResponse(rental);
     }
 
-    @Transactional
     public MessageResponse createRental(
             RentalRequest request,
             MultipartFile picture,
@@ -83,7 +83,6 @@ public class RentalService {
         return new MessageResponse("Rental created !");
     }
 
-    @Transactional
     public MessageResponse updateRental(
         Integer id,
         RentalRequest request,

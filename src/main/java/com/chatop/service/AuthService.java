@@ -18,6 +18,7 @@ import com.chatop.repository.UserRepository;
 import com.chatop.security.JwtService;
 
 @Service
+@Transactional
 public class AuthService {
 
     private final UserRepository userRepository;
@@ -34,7 +35,6 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
-    @Transactional
     public AuthResponse register(RegisterRequest request) {
 
         if (userRepository.existsByEmail(request.email())) {
