@@ -2,6 +2,8 @@ package com.chatop.service;
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,8 @@ import com.chatop.repository.UserRepository;
 @Service
 @Transactional
 public class RentalService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RentalService.class);
 
     private final RentalRepository rentalRepository;
     private final UserRepository userRepository;
@@ -43,11 +47,15 @@ public class RentalService {
                 .map(this::toResponse)
                 .toList();
 
+        LOGGER.debug("Liste des locations récupérée : count={}", rentals.size());
+
         return new RentalsResponse(rentals);
     }
 
     @Transactional(readOnly = true)
     public RentalResponse getRentalById(Integer id) {
+
+        LOGGER.debug("Consultation d'une location : rentalId={}", id);
 
         Rental rental = rentalRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -78,15 +86,18 @@ public class RentalService {
         rental.setPicture("/uploads/" + filename);
         rental.setOwner(owner);
 
-        rentalRepository.save(rental);
+        Rental savedRental = rentalRepository.save(rental);
+
+        LOGGER.info("Création de location traitée : rentalId={}, userId={}",
+                savedRental.getId(), userId);
 
         return new MessageResponse("Rental created !");
     }
 
     public MessageResponse updateRental(
-        Integer id,
-        RentalRequest request,
-        Integer userId) {
+            Integer id,
+            RentalRequest request,
+            Integer userId) {
 
         Rental rental = rentalRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -94,6 +105,10 @@ public class RentalService {
                         "Location introuvable"));
 
         if (!rental.getOwner().getId().equals(userId)) {
+
+            LOGGER.warn("Modification de location refusée : rentalId={}, userId={}",
+                    id, userId);
+
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Vous n'êtes pas le propriétaire de cette location");
@@ -106,21 +121,23 @@ public class RentalService {
 
         rentalRepository.save(rental);
 
+        LOGGER.info("Modification de location traitée : rentalId={}, userId={}",
+                id, userId);
+
         return new MessageResponse("Rental updated !");
     }
 
     private RentalResponse toResponse(Rental rental) {
 
         return new RentalResponse(
-            rental.getId(),
-            rental.getName(),
-            rental.getSurface(),
-            rental.getPrice(),
-            rental.getPicture(),
-            rental.getDescription(),
-            rental.getOwner().getId(),
-            rental.getCreatedAt(),
-            rental.getUpdatedAt()
-        );
+                rental.getId(),
+                rental.getName(),
+                rental.getSurface(),
+                rental.getPrice(),
+                rental.getPicture(),
+                rental.getDescription(),
+                rental.getOwner().getId(),
+                rental.getCreatedAt(),
+                rental.getUpdatedAt());
     }
 }

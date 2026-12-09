@@ -1,5 +1,7 @@
 package com.chatop.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +19,8 @@ import com.chatop.repository.UserRepository;
 @Service
 @Transactional
 public class MessageService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MessageService.class);
 
     private final MessageRepository messageRepository;
     private final RentalRepository rentalRepository;
@@ -37,6 +41,10 @@ public class MessageService {
             Integer userId) {
 
         if (!userId.equals(request.userId())) {
+
+            LOGGER.warn("Envoi de message refusé : identité de l'expéditeur invalide, userId={}",
+                    userId);
+
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Identité de l'expéditeur invalide");
@@ -58,7 +66,10 @@ public class MessageService {
         message.setRental(rental);
         message.setMessage(request.message());
 
-        messageRepository.save(message);
+        Message savedMessage = messageRepository.save(message);
+
+        LOGGER.info("Envoi de message traité : messageId={}, rentalId={}, userId={}",
+                savedMessage.getId(), request.rentalId(), userId);
 
         return new MessageResponse("Message send with success");
     }

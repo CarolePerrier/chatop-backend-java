@@ -17,6 +17,8 @@ import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,7 +26,9 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class FileStorageService {
 
-    private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
+    private static final Logger LOGGER = LoggerFactory.getLogger(FileStorageService.class);
+
+    private static final long MAX_FILE_SIZE = 5L * 1024 * 1024;
     private static final int MAX_DIMENSION = 1200;
     private static final long MAX_PIXELS = 25_000_000L;
     private static final float JPEG_QUALITY = 0.85f;
@@ -58,14 +62,21 @@ public class FileStorageService {
                 try {
                     Files.deleteIfExists(destination);
                 } catch (IOException cleanupException) {
+                    LOGGER.warn("Impossible de supprimer une image partiellement enregistrée");
+
                     e.addSuppressed(cleanupException);
                 }
                 throw e;
             }
 
+            LOGGER.info("Image enregistrée : filename={}", filename);
+
             return filename;
 
         } catch (IOException e) {
+
+            LOGGER.error("Erreur technique lors du traitement de l'image", e);
+
             throw new IllegalStateException(
                     "Impossible de traiter l'image", e);
         }
@@ -74,11 +85,18 @@ public class FileStorageService {
     private void validateFile(MultipartFile file) {
 
         if (file == null || file.isEmpty()) {
+
+            LOGGER.warn("Upload refusé : image absente ou vide");
+
             throw new IllegalArgumentException(
                     "Une image est obligatoire");
         }
 
         if (file.getSize() > MAX_FILE_SIZE) {
+
+            LOGGER.warn("Upload refusé : taille excessive, sizeBytes={}",
+                    file.getSize());
+
             throw new IllegalArgumentException(
                     "L'image ne doit pas dépasser 5 Mo");
         }
@@ -88,10 +106,12 @@ public class FileStorageService {
             throws IOException {
 
         try (var inputStream = file.getInputStream();
-             ImageInputStream imageInput =
-                     ImageIO.createImageInputStream(inputStream)) {
+                ImageInputStream imageInput = ImageIO.createImageInputStream(inputStream)) {
 
             if (imageInput == null) {
+
+                LOGGER.warn("Upload refusé : format d'image invalide");
+
                 throw new IllegalArgumentException(
                         "Format d'image invalide");
             }
@@ -99,6 +119,9 @@ public class FileStorageService {
             var readers = ImageIO.getImageReaders(imageInput);
 
             if (!readers.hasNext()) {
+
+                LOGGER.warn("Upload refusé : format d'image non reconnu");
+
                 throw new IllegalArgumentException(
                         "Format d'image invalide");
             }
@@ -113,6 +136,9 @@ public class FileStorageService {
 
                 if (width <= 0 || height <= 0
                         || (long) width * height > MAX_PIXELS) {
+
+                    LOGGER.warn("Upload refusé : dimensions invalides, width={}, height={}",
+                            width, height);
 
                     throw new IllegalArgumentException(
                             "Dimensions de l'image trop importantes");
@@ -133,8 +159,7 @@ public class FileStorageService {
 
         double ratio = Math.min(
                 1.0,
-                (double) MAX_DIMENSION / Math.max(width, height)
-        );
+                (double) MAX_DIMENSION / Math.max(width, height));
 
         int newWidth = Math.max(1,
                 (int) Math.round(width * ratio));
@@ -145,8 +170,7 @@ public class FileStorageService {
         BufferedImage resizedImage = new BufferedImage(
                 newWidth,
                 newHeight,
-                BufferedImage.TYPE_INT_RGB
-        );
+                BufferedImage.TYPE_INT_RGB);
 
         Graphics2D graphics = resizedImage.createGraphics();
 
@@ -156,8 +180,7 @@ public class FileStorageService {
 
             graphics.setRenderingHint(
                     RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_BICUBIC
-            );
+                    RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 
             graphics.drawImage(
                     image, 0, 0, newWidth, newHeight, null);
@@ -165,6 +188,9 @@ public class FileStorageService {
         } finally {
             graphics.dispose();
         }
+
+        LOGGER.debug("Traitement des dimensions de l'image : {}x{} vers {}x{}",
+                width, height, newWidth, newHeight);
 
         return resizedImage;
     }
@@ -182,9 +208,8 @@ public class FileStorageService {
 
         ImageWriter writer = writers.next();
 
-        try (ImageOutputStream output =
-                     ImageIO.createImageOutputStream(
-                             destination.toFile())) {
+        try (ImageOutputStream output = ImageIO.createImageOutputStream(
+                destination.toFile())) {
 
             if (output == null) {
                 throw new IOException(
@@ -193,8 +218,7 @@ public class FileStorageService {
 
             writer.setOutput(output);
 
-            ImageWriteParam parameters =
-                    writer.getDefaultWriteParam();
+            ImageWriteParam parameters = writer.getDefaultWriteParam();
 
             parameters.setCompressionMode(
                     ImageWriteParam.MODE_EXPLICIT);
@@ -204,8 +228,7 @@ public class FileStorageService {
             writer.write(
                     null,
                     new IIOImage(image, null, null),
-                    parameters
-            );
+                    parameters);
 
         } finally {
             writer.dispose();
