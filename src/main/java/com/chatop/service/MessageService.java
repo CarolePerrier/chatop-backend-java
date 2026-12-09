@@ -1,5 +1,7 @@
 package com.chatop.service;
 
+import java.util.Objects;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -40,7 +42,7 @@ public class MessageService {
             MessageRequest request,
             Integer userId) {
 
-        if (!userId.equals(request.userId())) {
+        if (userId == null || !Objects.equals(userId, request.userId())) {
 
             LOGGER.warn("Envoi de message refusé : identité de l'expéditeur invalide, userId={}",
                     userId);

@@ -1,6 +1,7 @@
 package com.chatop.service;
 
 import java.util.List;
+import java.util.Objects;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -103,7 +104,7 @@ public class RentalService {
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Location introuvable"));
 
-                if (!rental.getOwner().getId().equals(userId)) {
+                if (userId == null || !Objects.equals(rental.getOwner().getId(), userId)) {
 
                         LOGGER.warn("Modification de location refusée : rentalId={}, userId={}",
                                         id, userId);
