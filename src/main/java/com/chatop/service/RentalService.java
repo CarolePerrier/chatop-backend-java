@@ -16,6 +16,7 @@ import com.chatop.dto.RentalResponse;
 import com.chatop.dto.RentalsResponse;
 import com.chatop.entity.Rental;
 import com.chatop.entity.User;
+import com.chatop.mapper.RentalMapper;
 import com.chatop.repository.RentalRepository;
 import com.chatop.repository.UserRepository;
 
@@ -28,15 +29,18 @@ public class RentalService {
     private final RentalRepository rentalRepository;
     private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
+    private final RentalMapper rentalMapper;
 
     public RentalService(
-            RentalRepository rentalRepository,
-            UserRepository userRepository,
-            FileStorageService fileStorageService) {
+        RentalRepository rentalRepository,
+        UserRepository userRepository,
+        FileStorageService fileStorageService,
+        RentalMapper rentalMapper) {
 
         this.rentalRepository = rentalRepository;
         this.userRepository = userRepository;
         this.fileStorageService = fileStorageService;
+        this.rentalMapper = rentalMapper;
     }
 
     @Transactional(readOnly = true)
@@ -44,7 +48,7 @@ public class RentalService {
 
         List<RentalResponse> rentals = rentalRepository.findAll()
                 .stream()
-                .map(this::toResponse)
+                .map(rentalMapper::toResponse)
                 .toList();
 
         LOGGER.debug("Liste des locations récupérée : count={}", rentals.size());
@@ -62,7 +66,7 @@ public class RentalService {
                         HttpStatus.NOT_FOUND,
                         "Location introuvable"));
 
-        return toResponse(rental);
+        return rentalMapper.toResponse(rental);
     }
 
     public MessageResponse createRental(
@@ -77,12 +81,7 @@ public class RentalService {
 
         String filename = fileStorageService.store(picture);
 
-        Rental rental = new Rental();
-
-        rental.setName(request.name());
-        rental.setSurface(request.surface());
-        rental.setPrice(request.price());
-        rental.setDescription(request.description());
+        Rental rental = rentalMapper.toEntity(request);
         rental.setPicture("/uploads/" + filename);
         rental.setOwner(owner);
 
@@ -114,10 +113,7 @@ public class RentalService {
                     "Vous n'êtes pas le propriétaire de cette location");
         }
 
-        rental.setName(request.name());
-        rental.setSurface(request.surface());
-        rental.setPrice(request.price());
-        rental.setDescription(request.description());
+        rentalMapper.updateEntity(request, rental);
 
         rentalRepository.save(rental);
 
@@ -127,17 +123,4 @@ public class RentalService {
         return new MessageResponse("Rental updated !");
     }
 
-    private RentalResponse toResponse(Rental rental) {
-
-        return new RentalResponse(
-                rental.getId(),
-                rental.getName(),
-                rental.getSurface(),
-                rental.getPrice(),
-                rental.getPicture(),
-                rental.getDescription(),
-                rental.getOwner().getId(),
-                rental.getCreatedAt(),
-                rental.getUpdatedAt());
-    }
 }

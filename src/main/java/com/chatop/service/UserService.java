@@ -7,6 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.chatop.dto.UserResponse;
 import com.chatop.entity.User;
+import com.chatop.mapper.UserMapper;
 import com.chatop.repository.UserRepository;
 
 @Service
@@ -14,9 +15,14 @@ import com.chatop.repository.UserRepository;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final UserMapper userMapper;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(
+        UserRepository userRepository,
+        UserMapper userMapper) {
+
         this.userRepository = userRepository;
+        this.userMapper = userMapper;
     }
 
     public UserResponse getUserById(Integer id) {
@@ -26,12 +32,6 @@ public class UserService {
                         HttpStatus.NOT_FOUND,
                         "Utilisateur introuvable"));
 
-        return new UserResponse(
-                user.getId(),
-                user.getName(),
-                user.getEmail(),
-                user.getCreatedAt(),
-                user.getUpdatedAt()
-        );
+        return userMapper.toResponse(user);
     }
 }

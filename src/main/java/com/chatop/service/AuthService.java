@@ -16,6 +16,7 @@ import com.chatop.dto.RegisterRequest;
 import com.chatop.dto.UserResponse;
 import com.chatop.entity.User;
 import com.chatop.exception.InvalidCredentialsException;
+import com.chatop.mapper.UserMapper;
 import com.chatop.repository.UserRepository;
 import com.chatop.security.JwtService;
 
@@ -28,15 +29,18 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final UserMapper userMapper;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            JwtService jwtService,
+            UserMapper userMapper) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.userMapper = userMapper;
     }
 
     public AuthResponse register(RegisterRequest request) {
@@ -99,12 +103,7 @@ public class AuthService {
                         HttpStatus.NOT_FOUND,
                         "Utilisateur introuvable"));
 
-        return new UserResponse(
-                user.getId(),
-                user.getName(),
-                user.getEmail(),
-                user.getCreatedAt(),
-                user.getUpdatedAt());
+        return userMapper.toResponse(user);
     }
 
 }
