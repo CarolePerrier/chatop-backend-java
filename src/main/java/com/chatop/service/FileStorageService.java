@@ -1,21 +1,10 @@
 package com.chatop.service;
 
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
-
-import javax.imageio.IIOImage;
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.ImageWriteParam;
-import javax.imageio.ImageWriter;
-import javax.imageio.stream.ImageInputStream;
-import javax.imageio.stream.ImageOutputStream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,21 +18,23 @@ import com.chatop.exception.InvalidRequestException;
 @Service
 public class FileStorageService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(FileStorageService.class);
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(FileStorageService.class);
 
     private static final long MAX_FILE_SIZE = 5L * 1024 * 1024;
-    private static final int MAX_DIMENSION = 1200;
-    private static final long MAX_PIXELS = 25_000_000L;
-    private static final float JPEG_QUALITY = 0.85f;
 
     private final Path uploadDirectory;
+    private final ImageProcessingService imageProcessingService;
 
     public FileStorageService(
-            @Value("${app.upload.dir}") String uploadDir) {
+            @Value("${app.upload.dir}") String uploadDir,
+            ImageProcessingService imageProcessingService) {
 
         this.uploadDirectory = Path.of(uploadDir)
                 .toAbsolutePath()
                 .normalize();
+
+        this.imageProcessingService = imageProcessingService;
     }
 
     public String store(MultipartFile file) {
@@ -51,37 +42,55 @@ public class FileStorageService {
         validateFile(file);
 
         try {
-            BufferedImage image = readImage(file);
-            BufferedImage resizedImage = resizeImage(image);
+            BufferedImage image = imageProcessingService.readImage(file);
+
+            BufferedImage resizedImage =
+                    imageProcessingService.resizeImage(image);
 
             Files.createDirectories(uploadDirectory);
 
             String filename = UUID.randomUUID() + ".jpg";
             Path destination = uploadDirectory.resolve(filename);
 
-            try {
-                writeJpeg(resizedImage, destination);
-            } catch (IOException | RuntimeException e) {
-                try {
-                    Files.deleteIfExists(destination);
-                } catch (IOException cleanupException) {
-                    LOGGER.warn("Impossible de supprimer une image partiellement enregistrée");
-
-                    e.addSuppressed(cleanupException);
-                }
-                throw e;
-            }
+            saveImage(resizedImage, destination);
 
             LOGGER.info("Image enregistrée : filename={}", filename);
 
             return filename;
 
-        } catch (IOException e) {
+        } catch (InvalidRequestException e) {
+
+            throw e;
+
+        } catch (IOException | RuntimeException e) {
 
             LOGGER.error("Erreur technique lors du traitement de l'image", e);
 
             throw new FileStorageException(
-            "Impossible de traiter l'image", e);
+                "Impossible de traiter l'image", e);
+        }
+    }
+
+    public void delete(String filename) {
+
+        Path destination = uploadDirectory.resolve(filename).normalize();
+
+        if (!uploadDirectory.equals(destination.getParent())) {
+            throw new IllegalArgumentException("Nom de fichier invalide");
+        }
+
+        try {
+            if (Files.deleteIfExists(destination)) {
+                LOGGER.info("Image supprimée : filename={}", filename);
+            }
+
+        } catch (IOException | SecurityException e) {
+
+            LOGGER.error("Impossible de supprimer l'image : filename={}",
+                    filename, e);
+
+            throw new FileStorageException(
+                "Impossible de supprimer l'image", e);
         }
     }
 
@@ -105,136 +114,32 @@ public class FileStorageService {
         }
     }
 
-    private BufferedImage readImage(MultipartFile file)
-            throws IOException {
-
-        try (var inputStream = file.getInputStream();
-                ImageInputStream imageInput = ImageIO.createImageInputStream(inputStream)) {
-
-            if (imageInput == null) {
-
-                LOGGER.warn("Upload refusé : format d'image invalide");
-
-                throw new InvalidRequestException(
-                        "Format d'image invalide");
-            }
-
-            var readers = ImageIO.getImageReaders(imageInput);
-
-            if (!readers.hasNext()) {
-
-                LOGGER.warn("Upload refusé : format d'image non reconnu");
-
-                throw new InvalidRequestException(
-                        "Format d'image invalide");
-            }
-
-            ImageReader reader = readers.next();
-
-            try {
-                reader.setInput(imageInput);
-
-                int width = reader.getWidth(0);
-                int height = reader.getHeight(0);
-
-                if (width <= 0 || height <= 0
-                        || (long) width * height > MAX_PIXELS) {
-
-                    LOGGER.warn("Upload refusé : dimensions invalides, width={}, height={}",
-                            width, height);
-
-                    throw new InvalidRequestException(
-                            "Dimensions de l'image trop importantes");
-                }
-
-                return reader.read(0);
-
-            } finally {
-                reader.dispose();
-            }
-        }
-    }
-
-    private BufferedImage resizeImage(BufferedImage image) {
-
-        int width = image.getWidth();
-        int height = image.getHeight();
-
-        double ratio = Math.min(
-                1.0,
-                (double) MAX_DIMENSION / Math.max(width, height));
-
-        int newWidth = Math.max(1,
-                (int) Math.round(width * ratio));
-
-        int newHeight = Math.max(1,
-                (int) Math.round(height * ratio));
-
-        BufferedImage resizedImage = new BufferedImage(
-                newWidth,
-                newHeight,
-                BufferedImage.TYPE_INT_RGB);
-
-        Graphics2D graphics = resizedImage.createGraphics();
-
-        try {
-            graphics.setColor(Color.WHITE);
-            graphics.fillRect(0, 0, newWidth, newHeight);
-
-            graphics.setRenderingHint(
-                    RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-
-            graphics.drawImage(
-                    image, 0, 0, newWidth, newHeight, null);
-
-        } finally {
-            graphics.dispose();
-        }
-
-        LOGGER.debug("Traitement des dimensions de l'image : {}x{} vers {}x{}",
-                width, height, newWidth, newHeight);
-
-        return resizedImage;
-    }
-
-    private void writeJpeg(
+    private void saveImage(
             BufferedImage image, Path destination)
             throws IOException {
 
-        var writers = ImageIO.getImageWritersByFormatName("jpeg");
+        try {
+            imageProcessingService.writeJpeg(image, destination);
 
-        if (!writers.hasNext()) {
-            throw new IOException(
-                    "Encodeur JPEG indisponible");
+        } catch (IOException | RuntimeException e) {
+
+            cleanupPartialFile(destination, e);
+
+            throw e;
         }
+    }
 
-        ImageWriter writer = writers.next();
+    private void cleanupPartialFile(
+            Path destination, Throwable originalException) {
 
-        try (ImageOutputStream output = ImageIO.createImageOutputStream(
-                destination.toFile())) {
+        try {
+            Files.deleteIfExists(destination);
 
-            if (output == null) {
-                throw new IOException(
-                        "Impossible d'enregistrer l'image");
-            }
+        } catch (IOException | SecurityException cleanupException) {
 
-            writer.setOutput(output);
+            LOGGER.warn("Impossible de supprimer une image partiellement enregistrée");
 
-            ImageWriteParam parameters = writer.getDefaultWriteParam();
-
-            parameters.setCompressionMode(
-                    ImageWriteParam.MODE_EXPLICIT);
-
-            parameters.setCompressionQuality(JPEG_QUALITY);
-
-            writer.write(
-                    null,
-                    new IIOImage(image, null, null),
-                    parameters);
-
-        } finally {
-            writer.dispose();
+            originalException.addSuppressed(cleanupException);
         }
     }
 }
