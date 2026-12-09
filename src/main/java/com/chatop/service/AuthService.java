@@ -4,11 +4,9 @@ import java.nio.charset.StandardCharsets;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.chatop.dto.AuthResponse;
 import com.chatop.dto.LoginRequest;
@@ -16,6 +14,8 @@ import com.chatop.dto.RegisterRequest;
 import com.chatop.dto.UserResponse;
 import com.chatop.entity.User;
 import com.chatop.exception.InvalidCredentialsException;
+import com.chatop.exception.InvalidRequestException;
+import com.chatop.exception.ResourceNotFoundException;
 import com.chatop.mapper.UserMapper;
 import com.chatop.repository.UserRepository;
 import com.chatop.security.JwtService;
@@ -47,12 +47,12 @@ public class AuthService {
 
         if (userRepository.existsByEmail(request.email())) {
             LOGGER.warn("Inscription refusée : email déjà utilisé");
-            throw new IllegalArgumentException("Cet email est déjà utilisé");
+            throw new InvalidRequestException("Cet email est déjà utilisé");
         }
 
         if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
             LOGGER.warn("Inscription refusée : longueur du mot de passe invalide");
-            throw new IllegalArgumentException("Le mot de passe est trop long");
+            throw new InvalidRequestException("Le mot de passe est trop long");
         }
 
         User user = new User();
@@ -99,9 +99,8 @@ public class AuthService {
         LOGGER.debug("Consultation du profil : userId={}", userId);
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Utilisateur introuvable"));
+            .orElseThrow(() -> new ResourceNotFoundException(
+                "Utilisateur introuvable"));
 
         return userMapper.toResponse(user);
     }

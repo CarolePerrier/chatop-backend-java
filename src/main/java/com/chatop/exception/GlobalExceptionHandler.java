@@ -14,46 +14,74 @@ import com.chatop.dto.ErrorResponse;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-        @ExceptionHandler(InvalidCredentialsException.class)
-        public ResponseEntity<ErrorResponse> handleInvalidCredentials(
-                        InvalidCredentialsException exception) {
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidCredentials(
+            InvalidCredentialsException exception) {
 
-                return ResponseEntity
-                                .status(HttpStatus.UNAUTHORIZED)
-                                .body(new ErrorResponse("error"));
-        }
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(new ErrorResponse("error"));
+    }
 
-        @ExceptionHandler(IllegalArgumentException.class)
-        public ResponseEntity<ErrorResponse> handleIllegalArgument(
-                        IllegalArgumentException exception) {
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidRequest(
+            InvalidRequestException exception) {
 
-                return ResponseEntity
-                                .badRequest()
-                                .body(new ErrorResponse(exception.getMessage()));
-        }
+        return ResponseEntity
+                .badRequest()
+                .body(new ErrorResponse(exception.getMessage()));
+    }
 
-        @ExceptionHandler(MethodArgumentNotValidException.class)
-        public ResponseEntity<ErrorResponse> handleValidation(
-                        MethodArgumentNotValidException exception) {
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidation(
+            MethodArgumentNotValidException exception) {
 
-                LOGGER.debug("Validation des données échouée : errorCount={}",
-                                exception.getBindingResult().getErrorCount());
+        LOGGER.debug("Validation des données échouée : errorCount={}",
+                exception.getBindingResult().getErrorCount());
 
-                return ResponseEntity
-                                .badRequest()
-                                .body(new ErrorResponse("Données invalides"));
-        }
+        return ResponseEntity
+                .badRequest()
+                .body(new ErrorResponse("Données invalides"));
+    }
 
-        @ExceptionHandler(DataIntegrityViolationException.class)
-        public ResponseEntity<ErrorResponse> handleDataIntegrity(
-                        DataIntegrityViolationException exception) {
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(
+            DataIntegrityViolationException exception) {
 
-                LOGGER.warn("Opération refusée : violation d'une contrainte d'intégrité des données");
+        LOGGER.warn("Opération refusée : violation d'une contrainte d'intégrité des données");
 
-                return ResponseEntity
-                                .status(HttpStatus.BAD_REQUEST)
-                                .body(new ErrorResponse("Données non conformes"));
-        }
+        return ResponseEntity
+                .badRequest()
+                .body(new ErrorResponse("Données non conformes"));
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleResourceNotFound(
+            ResourceNotFoundException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse(exception.getMessage()));
+    }
+
+    @ExceptionHandler(ForbiddenOperationException.class)
+    public ResponseEntity<ErrorResponse> handleForbiddenOperation(
+            ForbiddenOperationException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(new ErrorResponse(exception.getMessage()));
+    }
+
+    @ExceptionHandler(FileStorageException.class)
+    public ResponseEntity<ErrorResponse> handleFileStorage(
+            FileStorageException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ErrorResponse("Impossible de traiter l'image"));
+    }
 }

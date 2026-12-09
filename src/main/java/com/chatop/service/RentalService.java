@@ -4,11 +4,9 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.chatop.dto.MessageResponse;
 import com.chatop.dto.RentalRequest;
@@ -16,6 +14,8 @@ import com.chatop.dto.RentalResponse;
 import com.chatop.dto.RentalsResponse;
 import com.chatop.entity.Rental;
 import com.chatop.entity.User;
+import com.chatop.exception.ForbiddenOperationException;
+import com.chatop.exception.ResourceNotFoundException;
 import com.chatop.mapper.RentalMapper;
 import com.chatop.repository.RentalRepository;
 import com.chatop.repository.UserRepository;
@@ -32,10 +32,10 @@ public class RentalService {
     private final RentalMapper rentalMapper;
 
     public RentalService(
-        RentalRepository rentalRepository,
-        UserRepository userRepository,
-        FileStorageService fileStorageService,
-        RentalMapper rentalMapper) {
+                RentalRepository rentalRepository,
+                UserRepository userRepository,
+                FileStorageService fileStorageService,
+                RentalMapper rentalMapper) {
 
         this.rentalRepository = rentalRepository;
         this.userRepository = userRepository;
@@ -62,8 +62,7 @@ public class RentalService {
         LOGGER.debug("Consultation d'une location : rentalId={}", id);
 
         Rental rental = rentalRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Location introuvable"));
 
         return rentalMapper.toResponse(rental);
@@ -75,9 +74,8 @@ public class RentalService {
             Integer userId) {
 
         User owner = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Utilisateur introuvable"));
+        .orElseThrow(() -> new ResourceNotFoundException(
+                "Utilisateur introuvable"));
 
         String filename = fileStorageService.store(picture);
 
@@ -99,18 +97,16 @@ public class RentalService {
             Integer userId) {
 
         Rental rental = rentalRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Location introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException(
+                "Location introuvable"));
 
         if (!rental.getOwner().getId().equals(userId)) {
 
             LOGGER.warn("Modification de location refusée : rentalId={}, userId={}",
                     id, userId);
 
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Vous n'êtes pas le propriétaire de cette location");
+            throw new ForbiddenOperationException(
+                "Vous n'êtes pas le propriétaire de cette location");
         }
 
         rentalMapper.updateEntity(request, rental);

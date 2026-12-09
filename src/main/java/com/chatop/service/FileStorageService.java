@@ -23,6 +23,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.chatop.exception.FileStorageException;
+import com.chatop.exception.InvalidRequestException;
+
 @Service
 public class FileStorageService {
 
@@ -77,8 +80,8 @@ public class FileStorageService {
 
             LOGGER.error("Erreur technique lors du traitement de l'image", e);
 
-            throw new IllegalStateException(
-                    "Impossible de traiter l'image", e);
+            throw new FileStorageException(
+            "Impossible de traiter l'image", e);
         }
     }
 
@@ -88,7 +91,7 @@ public class FileStorageService {
 
             LOGGER.warn("Upload refusé : image absente ou vide");
 
-            throw new IllegalArgumentException(
+            throw new InvalidRequestException(
                     "Une image est obligatoire");
         }
 
@@ -97,7 +100,7 @@ public class FileStorageService {
             LOGGER.warn("Upload refusé : taille excessive, sizeBytes={}",
                     file.getSize());
 
-            throw new IllegalArgumentException(
+            throw new InvalidRequestException(
                     "L'image ne doit pas dépasser 5 Mo");
         }
     }
@@ -112,7 +115,7 @@ public class FileStorageService {
 
                 LOGGER.warn("Upload refusé : format d'image invalide");
 
-                throw new IllegalArgumentException(
+                throw new InvalidRequestException(
                         "Format d'image invalide");
             }
 
@@ -122,7 +125,7 @@ public class FileStorageService {
 
                 LOGGER.warn("Upload refusé : format d'image non reconnu");
 
-                throw new IllegalArgumentException(
+                throw new InvalidRequestException(
                         "Format d'image invalide");
             }
 
@@ -140,7 +143,7 @@ public class FileStorageService {
                     LOGGER.warn("Upload refusé : dimensions invalides, width={}, height={}",
                             width, height);
 
-                    throw new IllegalArgumentException(
+                    throw new InvalidRequestException(
                             "Dimensions de l'image trop importantes");
                 }
 

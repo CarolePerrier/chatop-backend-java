@@ -2,16 +2,16 @@ package com.chatop.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.chatop.dto.MessageRequest;
 import com.chatop.dto.MessageResponse;
 import com.chatop.entity.Message;
 import com.chatop.entity.Rental;
 import com.chatop.entity.User;
+import com.chatop.exception.ForbiddenOperationException;
+import com.chatop.exception.ResourceNotFoundException;
 import com.chatop.repository.MessageRepository;
 import com.chatop.repository.RentalRepository;
 import com.chatop.repository.UserRepository;
@@ -45,19 +45,16 @@ public class MessageService {
             LOGGER.warn("Envoi de message refusé : identité de l'expéditeur invalide, userId={}",
                     userId);
 
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Identité de l'expéditeur invalide");
+            throw new ForbiddenOperationException(
+                "Identité de l'expéditeur invalide");
         }
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Utilisateur introuvable"));
 
         Rental rental = rentalRepository.findById(request.rentalId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Location introuvable"));
 
         Message message = new Message();
