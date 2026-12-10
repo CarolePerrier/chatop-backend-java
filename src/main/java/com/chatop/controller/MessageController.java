@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.chatop.dto.ErrorResponse;
-import com.chatop.dto.HttpErrorResponse;
 import com.chatop.dto.MessageRequest;
 import com.chatop.dto.MessageResponse;
 import com.chatop.service.MessageService;
@@ -20,7 +19,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -31,8 +29,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  */
 @RestController
 @RequestMapping("/api/messages")
-@Tag(name = "Messages",
-     description = "Envoi de messages concernant les locations")
+@Tag(name = "Messages", description = "Envoi de messages concernant les locations")
 @SecurityRequirement(name = "bearerAuth")
 public class MessageController {
 
@@ -52,42 +49,22 @@ public class MessageController {
      * que l'expéditeur correspond à l'utilisateur authentifié.
      *
      * @param request données du message à envoyer
-     * @param jwt jeton JWT permettant d'identifier l'expéditeur
+     * @param jwt     jeton JWT permettant d'identifier l'expéditeur
      * @return réponse contenant le message de confirmation d'envoi
      */
-    @Operation(
-            summary = "Envoyer un message",
-            description = "Enregistre un message concernant une location. "
-                        + "L'identifiant de l'expéditeur doit correspondre "
-                        + "à celui de l'utilisateur authentifié.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200",
-                         description = "Message envoyé avec succès"),
-            @ApiResponse(responseCode = "400",
-                         description = "Données invalides",
-                         content = @Content(
-                            mediaType = "application/json",
-                            schema = @Schema(implementation = ErrorResponse.class))),
-            @ApiResponse(responseCode = "401",
-                         description = "JWT absent ou invalide",
-                         content = @Content),
-            @ApiResponse(responseCode = "403",
-                         description = "Identité de l'expéditeur invalide",
-                         content = @Content(
-                            mediaType = "application/json",
-                            schema = @Schema(implementation = HttpErrorResponse.class))),
-            @ApiResponse(responseCode = "404",
-                         description = "Location ou utilisateur introuvable",
-                         content = @Content(
-                            mediaType = "application/json",
-                            schema = @Schema(implementation = HttpErrorResponse.class)))
-    })
+    @Operation(summary = "Envoyer un message", description = "Enregistre un message concernant une location. "
+            + "L'identifiant de l'expéditeur doit correspondre "
+            + "à celui de l'utilisateur authentifié.")
+    @ApiResponse(responseCode = "200", description = "Message envoyé avec succès")
+    @ApiResponse(responseCode = "400", description = "Données invalides", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "401", description = "JWT absent ou invalide", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Identité de l'expéditeur invalide", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Location ou utilisateur introuvable", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping
     public ResponseEntity<MessageResponse> sendMessage(
             @Valid @RequestBody MessageRequest request,
 
-            @Parameter(hidden = true)
-            @AuthenticationPrincipal Jwt jwt) {
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
 
         Integer userId = Integer.valueOf(jwt.getSubject());
 

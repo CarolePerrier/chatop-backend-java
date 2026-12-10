@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.chatop.dto.ErrorResponse;
-import com.chatop.dto.HttpErrorResponse;
 import com.chatop.dto.RentalResponse;
 import com.chatop.dto.RentalsResponse;
 import com.chatop.dto.RentalRequest;
@@ -30,7 +29,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -62,10 +60,8 @@ public class RentalController {
          * @return réponse contenant la liste des locations
          */
         @Operation(summary = "Consulter toutes les locations", description = "Retourne la liste des locations disponibles")
-        @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Liste des locations récupérée"),
-                        @ApiResponse(responseCode = "401", description = "JWT absent ou invalide", content = @Content)
-        })
+        @ApiResponse(responseCode = "200", description = "Liste des locations récupérée")
+        @ApiResponse(responseCode = "401", description = "JWT absent ou invalide", content = @Content)
         @GetMapping
         public ResponseEntity<RentalsResponse> getAllRentals() {
                 return ResponseEntity.ok(rentalService.getAllRentals());
@@ -78,11 +74,9 @@ public class RentalController {
          * @return informations détaillées de la location
          */
         @Operation(summary = "Consulter une location", description = "Retourne les informations d'une location par son identifiant")
-        @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Location récupérée"),
-                        @ApiResponse(responseCode = "401", description = "JWT absent ou invalide", content = @Content),
-                        @ApiResponse(responseCode = "404", description = "Location introuvable", content = @Content(mediaType = "application/json", schema = @Schema(implementation = HttpErrorResponse.class)))
-        })
+        @ApiResponse(responseCode = "200", description = "Location récupérée")
+        @ApiResponse(responseCode = "401", description = "JWT absent ou invalide", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Location introuvable", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
         @GetMapping("/{id}")
         public ResponseEntity<RentalResponse> getRentalById(
                         @Parameter(description = "Identifiant de la location", example = "2") @PathVariable Integer id) {
@@ -107,12 +101,11 @@ public class RentalController {
                                         "description",
                                         "picture"
                         }))))
-        @ApiResponses({
-                        @ApiResponse(responseCode = "201", description = "Location créée avec succès"),
-                        @ApiResponse(responseCode = "400", description = "Données ou image invalides", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
-                        @ApiResponse(responseCode = "401", description = "JWT absent ou invalide", content = @Content),
-                        @ApiResponse(responseCode = "404", description = "Utilisateur introuvable", content = @Content(mediaType = "application/json", schema = @Schema(implementation = HttpErrorResponse.class)))
-        })
+        @ApiResponse(responseCode = "201", description = "Location créée avec succès")
+        @ApiResponse(responseCode = "400", description = "Données ou image invalides", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+        @ApiResponse(responseCode = "401", description = "JWT absent ou invalide", content = @Content)
+        @ApiResponse(responseCode = "404", description = "Utilisateur introuvable", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+        @ApiResponse(responseCode = "500", description = "Erreur technique lors du traitement ou du stockage de l'image", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
         @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
         public ResponseEntity<MessageResponse> createRental(
                         @Valid @ModelAttribute RentalRequest request,
@@ -139,13 +132,11 @@ public class RentalController {
         @Operation(summary = "Modifier une location", description = "Modifie les informations d'une location. "
                         + "Seul son propriétaire peut effectuer cette opération. "
                         + "L'image existante est conservée.")
-        @ApiResponses({
-                        @ApiResponse(responseCode = "200", description = "Location modifiée avec succès"),
-                        @ApiResponse(responseCode = "400", description = "Données invalides", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class))),
-                        @ApiResponse(responseCode = "401", description = "JWT absent ou invalide", content = @Content),
-                        @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas le propriétaire", content = @Content(mediaType = "application/json", schema = @Schema(implementation = HttpErrorResponse.class))),
-                        @ApiResponse(responseCode = "404", description = "Location introuvable", content = @Content(mediaType = "application/json", schema = @Schema(implementation = HttpErrorResponse.class)))
-        })
+        @ApiResponse(responseCode = "200", description = "Location modifiée avec succès")
+        @ApiResponse(responseCode = "400", description = "Données invalides", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+        @ApiResponse(responseCode = "401", description = "JWT absent ou invalide", content = @Content)
+        @ApiResponse(responseCode = "403", description = "L'utilisateur n'est pas le propriétaire", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+        @ApiResponse(responseCode = "404", description = "Location introuvable", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
         @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
         public ResponseEntity<MessageResponse> updateRental(
                         @Parameter(description = "Identifiant de la location", example = "2") @PathVariable Integer id,
