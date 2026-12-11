@@ -1,0 +1,72 @@
+name: ChaTop - Continuous Integration
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-analyze:
+    name: Build, Test and SonarQube Analysis
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: chatop_db
+          MYSQL_USER: chatop_ci
+          MYSQL_PASSWORD: ci_test_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_URL: jdbc:mysql://127.0.0.1:3306/chatop_db
+      DB_USERNAME: chatop_ci
+      DB_PASSWORD: ci_test_password
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Generate temporary JWT secret
+        run: |
+          echo "JWT_SECRET=$(openssl rand -base64 64 | tr -d '\n')" >> "$GITHUB_ENV"
+
+      - name: Initialize MySQL schema
+        run: |
+          sed -n '/^CREATE TABLE/,/^-- Compte applicatif dedie/p' database/schema.sql \
+            | sed -E 's/`(USERS|RENTALS|MESSAGES)`/\L&/g' \
+            | MYSQL_PWD=ci_test_password mysql \
+                -h 127.0.0.1 -P 3306 -u chatop_ci chatop_db
+
+      - name: Build and run tests with JaCoCo
+        run: bash mvnw clean verify
+
+      - name: SonarQube Cloud analysis
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: bash mvnw sonar:sonar -Dsonar.qualitygate.wait=true
