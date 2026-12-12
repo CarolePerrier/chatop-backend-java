@@ -8,6 +8,8 @@ Ce projet est réalisé dans le cadre de la formation Lead Developer Java Angula
 
 L'objectif est de développer une API REST sécurisée, maintenable et documentée, connectée à une base de données MySQL et consommée par une application frontend Angular.
 
+**Dépôts :** [Backend Java — branche release](https://github.com/CarolePerrier/chatop-backend-java/tree/release) · [Frontend Angular](https://github.com/CarolePerrier/chatop-frontend-angular)
+
 ## 2. Fonctionnalités
 
 - Inscription et connexion des utilisateurs.
@@ -39,13 +41,22 @@ L'objectif est de développer une API REST sécurisée, maintenable et document�
 | JUnit | Tests automatisés |
 | Postman | Tests fonctionnels de l'API |
 | Git / GitHub | Gestion de versions |
+| Angular 20 / TypeScript | Interface cliente fournie par OpenClassrooms |
+| MapStruct 1.6.3 | Conversion entre entités et DTO |
+| SLF4J / Logback | Journalisation applicative |
+| JaCoCo | Mesure de la couverture des tests |
+| SonarQube Cloud | Analyse statique et suivi de la qualité |
+| GitHub Actions | Intégration continue |
 
 ## 4. Architecture du projet
 
 Le backend repose sur une architecture en couches permettant la séparation des responsabilités et facilitant la maintenance du code.
 
 ```text
-chatop/
+chatop-backend-java/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── database/
 │   └── schema.sql
 ├── src/
@@ -56,6 +67,7 @@ chatop/
 │   │   │   ├── dto/
 │   │   │   ├── entity/
 │   │   │   ├── exception/
+│   │   │   ├── mapper/
 │   │   │   ├── repository/
 │   │   │   ├── security/
 │   │   │   ├── service/
@@ -79,6 +91,7 @@ chatop/
 | `dto` | Transfert, validation et documentation des données échangées |
 | `entity` | Représentation des entités persistées en base de données |
 | `exception` | Gestion centralisée des exceptions applicatives |
+| `mapper` | Conversion Entity / DTO avec MapStruct |
 | `repository` | Accès aux données via Spring Data JPA |
 | `security` | Gestion des tokens JWT |
 | `service` | Logique métier et gestion des transactions |
@@ -111,11 +124,30 @@ Repository
 MySQL
 ```
 
+### Principes de conception
+
+- Injection des dépendances par constructeur et séparation des responsabilités (MVC, SOLID).
+- Controllers chargés des échanges HTTP, services chargés des règles métier, repositories chargés de la persistance.
+- Réponses HTTP explicites avec `ResponseEntity` et exceptions métier centralisées dans `GlobalExceptionHandler`.
+- Transactions Spring au niveau des services, avec `readOnly = true` pour les opérations de lecture concernées.
+- Mappers MapStruct pour les conversions utilisateur et location ; les champs sensibles et les relations métier restent contrôlés par les services.
+- Séparation du stockage des fichiers (`FileStorageService`) et du traitement des images (`ImageProcessingService`).
+
+### Modèle de données
+
+```text
+USERS (1) ────── (N) RENTALS
+USERS (1) ────── (N) MESSAGES
+RENTALS (1) ──── (N) MESSAGES
+```
+
+Une location appartient à un propriétaire. Un message référence un utilisateur et une location. Les clés étrangères garantissent l'intégrité référentielle ; l'index unique sur l'e-mail empêche les doublons.
+
 ## 5. Prérequis
 
 - Git.
 - JDK 21 LTS.
-- MySQL Server 8.
+- MySQL Server 8 (version 8.0.46 utilisée).
 - MySQL Workbench ou un autre client SQL.
 - Node.js 22 et npm pour le frontend Angular.
 
@@ -128,7 +160,7 @@ Maven Wrapper est fourni dans le projet. Une installation indépendante de Maven
 ### 6.1. Cloner le dépôt
 
 ```bash
-git clone https://github.com/CarolePerrier/chatop-backend-java.git
+git clone --branch release https://github.com/CarolePerrier/chatop-backend-java.git
 cd chatop-backend-java
 ```
 
@@ -153,6 +185,10 @@ Ce script réalise automatiquement les opérations suivantes :
 
 Ce script est destiné à une installation neuve.
 Il ne doit pas être exécuté sur une base déjà initialisée.
+
+L'installation locale a été vérifiée sous Windows. Sur un serveur MySQL sensible à la casse (notamment sous Linux), adapter les noms des tables et leurs références en minuscules pour correspondre au mapping Hibernate. Le workflow CI effectue cette adaptation sur son instance de test.
+
+La base initialisée est vide : créer un compte puis des locations depuis Angular ou Swagger. Les données et images de démonstration locales ne sont pas incluses dans le dépôt.
 
 ### 6.3. Récupérer les identifiants MySQL
 
@@ -185,6 +221,7 @@ Les informations sensibles ne sont pas stockées dans le code source.
 | `DB_PASSWORD` | Mot de passe MySQL | Oui |
 | `JWT_SECRET` | Clé secrète JWT encodée en Base64 | Oui |
 | `UPLOAD_DIR` | Répertoire de stockage des images | Non |
+| `LOG_LEVEL` | Niveau des logs applicatifs (INFO par défaut) | Non |
 
 Le répertoire de stockage des images est `uploads` par défaut.
 
@@ -228,6 +265,22 @@ Les variables définies dans PowerShell sont disponibles pour la session courant
 
 La modification du secret JWT invalide les tokens précédemment générés.
 
+### 7.3. Configuration locale persistante (facultative)
+
+Pour le développement sous Windows, les variables peuvent être conservées dans un fichier externe au dépôt, par exemple `$HOME\.chatop\.env`, au format `NOM=valeur` (une variable par ligne, sans guillemets). Renseigner les quatre variables obligatoires avec les valeurs de son propre environnement. Ne jamais publier ce fichier ni son contenu.
+
+Pour charger ce fichier dans la session PowerShell courante :
+
+```powershell
+Get-Content "$HOME\.chatop\.env" -Encoding UTF8 | ForEach-Object {
+    if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$') {
+        [Environment]::SetEnvironmentVariable($matches[1], $matches[2].Trim(), "Process")
+    }
+}
+```
+
+Ce chargement est explicite : Spring Boot ne lit pas automatiquement ce fichier externe. Restreindre son accès au compte local.
+
 ## 8. Démarrage de l'application
 
 ### 8.1. Backend Spring Boot
@@ -240,10 +293,10 @@ Sous Windows :
 .\mvnw.cmd spring-boot:run
 ```
 
-Sous Linux ou macOS, après avoir configuré les mêmes variables d'environnement :
+Sous Linux ou macOS, après avoir configuré les mêmes variables d'environnement dans le shell et adapté le schéma MySQL si nécessaire :
 
 ```bash
-./mvnw spring-boot:run
+bash mvnw spring-boot:run
 ```
 
 Le backend est accessible à l'adresse :
@@ -301,6 +354,22 @@ http://localhost:8080/v3/api-docs
 | GET | `/api/user/{id}` | Consultation d'un utilisateur | Oui |
 | POST | `/api/messages` | Envoi d'un message | Oui |
 
+### Codes HTTP
+
+| Code | Signification |
+|---|---|
+| 200 | Lecture, connexion, modification ou envoi de message réussi |
+| 201 | Compte ou location créé |
+| 400 | Requête invalide |
+| 401 | Authentification absente ou invalide |
+| 403 | Action interdite pour l'utilisateur authentifié |
+| 404 | Ressource inexistante |
+| 500 | Erreur technique interne |
+
+Les exceptions métier sont converties en réponses JSON contenant un champ `message`. Les réponses produites directement par Spring Security ou par le framework peuvent avoir un format différent.
+
+La création d'une location utilise `multipart/form-data` avec les champs `name`, `surface`, `price`, `description` et `picture`. La modification utilise les quatre champs métier, sans remplacement de l'image.
+
 ### Tester les endpoints sécurisés dans Swagger
 
 1. Exécuter la route `/api/auth/register` ou `/api/auth/login`.
@@ -320,10 +389,16 @@ La base de données conserve leur chemin d'accès.
 - Taille maximale d'un fichier : 5 Mo.
 - Taille maximale d'une requête multipart : 6 Mo.
 - Génération de noms de fichiers uniques.
-- Validation des images lors du téléchargement.
+- Validation du contenu des images et rejet des fichiers illisibles.
+- Limite de 25 millions de pixels avant traitement.
+- Redimensionnement à 1 200 pixels maximum sur le plus grand côté et encodage JPEG (qualité 0,85).
+- Nettoyage des fichiers partiels en cas d'erreur de stockage.
+- Tentative de suppression de l'image créée lorsque la transaction de création de location est annulée.
 - Accès aux images via `/uploads/`.
 
-Le répertoire des images téléchargées est exclu du versionnement Git.
+Le répertoire des images téléchargées est exclu du versionnement Git. Il doit être accessible en écriture au processus Java. En cas de sauvegarde ou de migration, conserver ensemble la base de données et les fichiers associés.
+
+La compensation sur rollback ne constitue pas une transaction atomique entre MySQL et le système de fichiers : une interruption du processus ou un échec de suppression peut laisser un fichier orphelin.
 
 ## 11. Sécurité
 
@@ -346,6 +421,10 @@ Les routes d'inscription, de connexion, de documentation Swagger et de consultat
 
 Les autres endpoints nécessitent une authentification.
 
+### Journalisation applicative
+
+SLF4J et Logback permettent de tracer les opérations sans journaliser volontairement les mots de passe, les JWT ou le contenu des messages. Les niveaux `DEBUG`, `INFO`, `WARN` et `ERROR` distinguent les informations de diagnostic, les opérations réussies, les anomalies et les erreurs techniques. Le niveau applicatif peut être modifié avec `LOG_LEVEL`.
+
 ## 12. Tests et validation
 
 ### 12.1. Tests automatisés
@@ -361,7 +440,7 @@ Sous Windows :
 Sous Linux ou macOS :
 
 ```bash
-./mvnw test
+bash mvnw test
 ```
 
 Les tests automatisés couvrent :
@@ -393,6 +472,70 @@ Les vérifications portent notamment sur :
 
 La documentation et des requêtes représentatives ont également été vérifiées dans Swagger.
 
-## 13. Auteur
+### 12.3. Couverture et qualité du code
+
+Pour compiler, exécuter les tests et générer le rapport JaCoCo :
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+Le rapport HTML est disponible dans `target/site/jacoco/index.html` et le rapport XML dans `target/site/jacoco/jacoco.xml`.
+
+SonarQube Cloud exploite notamment ce rapport pour mesurer la couverture et analyser la maintenabilité, la fiabilité, la sécurité et les duplications.
+
+[Tableau de bord SonarQube Cloud](https://sonarcloud.io/dashboard?id=CarolePerrier_chatop-backend-java)
+
+Lors de l'analyse validée du 11 décembre 2026, le Quality Gate était réussi, avec 0 problème signalé, 0 % de duplication et 23,3 % de couverture SonarQube. Ces indicateurs constituent un instantané, pas une garantie d'absence de défauts. La couverture automatisée reste un axe d'amélioration.
+
+### 12.4. Intégration continue
+
+Le workflow `.github/workflows/ci.yml` est déclenché lors des pushes et pull requests vers `main`, ainsi que manuellement. Il utilise Java 21 et une instance MySQL 8 temporaire, initialise le schéma, génère un secret JWT de test, exécute `clean verify` puis lance l'analyse SonarQube Cloud lorsque le contexte permet l'accès au secret.
+
+Le token SonarQube est fourni par le secret GitHub Actions `SONAR_TOKEN`. Il n'est pas nécessaire pour installer ou exécuter l'application localement. Les identifiants de la base CI sont réservés à l'instance temporaire de test.
+
+[Historique des exécutions GitHub Actions](https://github.com/CarolePerrier/chatop-backend-java/actions)
+
+Il s'agit d'intégration continue (CI), sans déploiement automatique (CD).
+
+### 12.5. Reproductibilité et scénario de démonstration
+
+Une installation à partir de nouveaux clones et d'une base MySQL distincte a été réalisée sous Windows le 5 décembre 2026, avant les derniers refactorings. Les tests de non-régression complètent cette validation.
+
+Pour reproduire le parcours fonctionnel :
+
+1. Démarrer MySQL, le backend et le frontend.
+2. Créer un compte et se connecter.
+3. Créer une location avec une image JPEG ou PNG.
+4. Vérifier la liste, les détails et l'affichage de l'image.
+5. Modifier la location avec le compte propriétaire.
+6. Envoyer un message depuis la page de détail.
+7. Vérifier les réponses HTTP et les données persistées dans MySQL.
+
+## 13. Dépannage et limites connues
+
+| Symptôme | Vérification |
+|---|---|
+| Échec de connexion MySQL | Serveur démarré, URL JDBC, compte applicatif et mot de passe |
+| Échec de validation Hibernate | Schéma initialisé et casse des noms de tables |
+| HTTP 401 | JWT absent, expiré ou invalidé par un changement de secret |
+| HTTP 403 | Propriétaire de la location ou identité de l'expéditeur |
+| Image inaccessible | Chemin en base, fichier présent, répertoire de stockage et proxy Angular |
+| Port 8080 ou 4200 occupé | Arrêter l'ancienne instance avant de redémarrer |
+| Liste des locations vide | Créer des données depuis l'interface ou Swagger |
+
+Le frontend fourni a fait l'objet d'adaptations ciblées : proxy vers le backend, installation des dépendances, présentation homogène des images et des cartes, accessibilité et recommandations de maintenabilité. Les fonctionnalités métier restent celles du projet initial.
+
+Le dernier audit npm documenté avant ces adaptations signalait neuf vulnérabilités dans les dépendances du frontend (dont huit de sévérité élevée). Une mise à niveau majeure non maîtrisée n'a pas été imposée au frontend fourni ; un nouvel audit et une mise à jour contrôlée sont nécessaires avant une mise en production.
+
+Ce projet est destiné à un environnement pédagogique local. Une mise en production nécessiterait notamment HTTPS, une gestion opérationnelle des secrets et des sauvegardes, un audit des dépendances et une couverture de tests plus complète.
+
+## 14. Versionnement et livraison
+
+- `main` : branche principale de développement et d'intégration continue.
+- `release` : branche backend destinée à la livraison pédagogique.
+- Le dépôt frontend est distinct et sa branche `main` contient les adaptations nécessaires à l'intégration.
+
+## 15. Auteur
 
 Projet réalisé par Carole Perrier dans le cadre de la formation Lead Developer Java Angular — OpenClassrooms.
