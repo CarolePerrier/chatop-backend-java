@@ -612,9 +612,27 @@ La couverture des instructions des quatre controllers atteint 100 %.
 
 #### Résultats SonarQube Cloud
 
-Lors de l'analyse validée du 11 décembre 2026, le Quality Gate était
-réussi, avec 0 problème signalé, 0 % de duplication et 23,3 % de
-couverture SonarQube.
+Dernière analyse validée le 13 décembre 2026, à la suite de
+l'enrichissement des tests automatisés avec JUnit et Mockito.
+
+| Indicateur | Résultat |
+|---|---|
+| Quality Gate | Passed |
+| Couverture globale | 34,9 % |
+| Anomalies détectées | 0 |
+| Duplication du code | 0,0 % |
+| Sécurité | A |
+| Revue de sécurité | A |
+| Security Hotspots | 0 |
+| Fiabilité | A |
+| Maintenabilité | A |
+
+La couverture globale SonarQube Cloud est passée de 23,3 %
+à 34,9 %, soit une progression de 11,6 points de pourcentage.
+
+La dernière exécution du workflow GitHub Actions a également
+été validée avec succès, confirmant la réussite du build,
+des 17 tests automatisés et de l'analyse SonarQube Cloud.
 
 Les indicateurs JaCoCo et SonarQube reposent sur des métriques
 différentes et ne sont donc pas directement comparables.
