@@ -40,6 +40,7 @@ L'objectif est de développer une API REST sécurisée, maintenable et document�
 | Jakarta Validation | Validation des données |
 | JUnit | Tests automatisés |
 | Postman | Tests fonctionnels de l'API |
+| cURL | Tests fonctionnels de l'API en ligne de commande |
 | Git / GitHub | Gestion de versions |
 | Angular 20 / TypeScript | Interface cliente fournie par OpenClassrooms |
 | MapStruct 1.6.3 | Conversion entre entités et DTO |
@@ -132,6 +133,10 @@ MySQL
 - Transactions Spring au niveau des services, avec `readOnly = true` pour les opérations de lecture concernées.
 - Mappers MapStruct pour les conversions utilisateur et location ; les champs sensibles et les relations métier restent contrôlés par les services.
 - Séparation du stockage des fichiers (`FileStorageService`) et du traitement des images (`ImageProcessingService`).
+
+- Harmonisation des imports Java explicites et documentation des constructeurs sans argument requis par JPA.
+- Utilisation explicite du fuseau horaire UTC pour la génération des dates de création et de modification des entités.
+- Distinction entre le nom des attributs Java et celui des colonnes SQL grâce aux annotations JPA, afin de préserver la lisibilité du code et la compatibilité avec le schéma existant.
 
 ### Modèle de données
 
@@ -423,7 +428,18 @@ Les autres endpoints nécessitent une authentification.
 
 ### Journalisation applicative
 
-SLF4J et Logback permettent de tracer les opérations sans journaliser volontairement les mots de passe, les JWT ou le contenu des messages. Les niveaux `DEBUG`, `INFO`, `WARN` et `ERROR` distinguent les informations de diagnostic, les opérations réussies, les anomalies et les erreurs techniques. Le niveau applicatif peut être modifié avec `LOG_LEVEL`.
+La journalisation repose sur SLF4J et Logback et intervient à plusieurs niveaux de l'application :
+
+- Controllers : traçabilité de la réception des requêtes HTTP sur les neuf endpoints au niveau `INFO`.
+- Services : suivi des opérations métier, des authentifications et des anomalies.
+- Stockage des fichiers : suivi du traitement des images et des erreurs techniques.
+- Gestion des exceptions : journalisation des anomalies applicatives.
+
+Les niveaux `DEBUG`, `INFO`, `WARN` et `ERROR` permettent de distinguer les informations de diagnostic, les opérations courantes, les anomalies et les erreurs techniques.
+
+Les mots de passe, les tokens JWT et le contenu des messages ne sont pas volontairement journalisés.
+
+Le niveau de journalisation applicative peut être modifié avec la variable d'environnement `LOG_LEVEL` (`INFO` par défaut).
 
 ## 12. Tests et validation
 
@@ -457,7 +473,7 @@ BUILD SUCCESS
 
 ### 12.2. Tests fonctionnels
 
-Les endpoints ont été testés avec Postman et intégrés au frontend Angular.
+Les neuf endpoints ont été testés avec Postman et cURL, et intégrés au frontend Angular.
 
 Les vérifications portent notamment sur :
 
@@ -471,6 +487,71 @@ Les vérifications portent notamment sur :
 - La communication entre Angular, Spring Boot et MySQL.
 
 La documentation et des requêtes représentatives ont également été vérifiées dans Swagger.
+
+#### Tests en ligne de commande avec cURL
+
+Une campagne de tests fonctionnels a été réalisée le 13 décembre 2026 avec cURL sous Windows PowerShell.
+
+Elle a permis de vérifier les neuf endpoints de l'API, les codes de statut HTTP, l'authentification JWT, les requêtes JSON et multipart, ainsi que la journalisation des requêtes dans les controllers.
+
+Exemple de requête sans authentification :
+
+```powershell
+curl.exe -i http://localhost:8080/api/rentals
+```
+
+Résultat attendu : HTTP 401.
+
+Pour obtenir un token JWT sans inscrire directement le mot de passe dans la commande :
+
+```powershell
+$email = Read-Host "Email"
+$password = Read-Host "Mot de passe" -AsSecureString
+
+$body = @{
+    email = $email
+    password = [System.Net.NetworkCredential]::new("", $password).Password
+} | ConvertTo-Json -Compress
+
+$response = $body | curl.exe -sS -X POST `
+    -H "Content-Type: application/json" `
+    --data-binary "@-" `
+    http://localhost:8080/api/auth/login
+
+$token = ($response | ConvertFrom-Json).token
+
+Remove-Variable password, body, response
+```
+
+Exemple de requête authentifiée :
+
+```powershell
+curl.exe -i -H "Authorization: Bearer $token" http://localhost:8080/api/rentals
+```
+
+Résultat attendu : HTTP 200.
+
+Résultats de la campagne de tests :
+
+| Méthode | Endpoint | Statut obtenu |
+|---|---|---|
+| POST | `/api/auth/register` | 201 |
+| POST | `/api/auth/login` | 200 |
+| GET | `/api/auth/me` | 200 |
+| GET | `/api/rentals` | 200 |
+| GET | `/api/rentals/{id}` | 200 |
+| POST | `/api/rentals` | 201 |
+| PUT | `/api/rentals/{id}` | 200 |
+| GET | `/api/user/{id}` | 200 |
+| POST | `/api/messages` | 200 |
+
+La consultation des logs applicatifs et des données persistées dans MySQL complète ces vérifications.
+
+À la fin des tests, supprimer le token de la session PowerShell :
+
+```powershell
+Remove-Variable token
+```
 
 ### 12.3. Couverture et qualité du code
 
@@ -528,6 +609,8 @@ Le frontend fourni a fait l'objet d'adaptations ciblées : proxy vers le backend
 
 Le dernier audit npm documenté avant ces adaptations signalait neuf vulnérabilités dans les dépendances du frontend (dont huit de sévérité élevée). Une mise à niveau majeure non maîtrisée n'a pas été imposée au frontend fourni ; un nouvel audit et une mise à jour contrôlée sont nécessaires avant une mise en production.
 
+Depuis la version v1.1.1, les dates de création et de modification générées par les entités Java utilisent explicitement le fuseau horaire UTC. Les dates antérieures, enregistrées selon le fuseau horaire local, n'ont pas fait l'objet d'une migration rétroactive. Cette différence doit être prise en compte lors de la consultation des anciennes données de démonstration.
+
 Ce projet est destiné à un environnement pédagogique local. Une mise en production nécessiterait notamment HTTPS, une gestion opérationnelle des secrets et des sauvegardes, un audit des dépendances et une couverture de tests plus complète.
 
 ## 14. Versionnement et livraison
@@ -535,6 +618,14 @@ Ce projet est destiné à un environnement pédagogique local. Une mise en produ
 - `main` : branche principale de développement et d'intégration continue.
 - `release` : branche backend destinée à la livraison pédagogique.
 - Le dépôt frontend est distinct et sa branche `main` contient les adaptations nécessaires à l'intégration.
+
+### Historique des versions
+
+| Version | Description |
+|---|---|
+| `v1.0.0` | Première version fonctionnelle du backend |
+| `v1.1.0` | Refactorisation, sécurisation, amélioration de la maintenabilité et intégration des outils de qualité logicielle |
+| `v1.1.1` | Journalisation des controllers, validation des endpoints avec cURL, corrections SonarQube locales et harmonisation des dates en UTC |
 
 ## 15. Auteur
 

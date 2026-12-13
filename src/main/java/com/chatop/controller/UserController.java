@@ -1,5 +1,7 @@
 package com.chatop.controller;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +30,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @SecurityRequirement(name = "bearerAuth")
 public class UserController {
 
+    private static final Logger log = LoggerFactory.getLogger(UserController.class);
+
     private final UserService userService;
 
     /**
@@ -54,6 +58,8 @@ public class UserController {
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUserById(
             @Parameter(description = "Identifiant de l'utilisateur", example = "8") @PathVariable("id") Integer id) {
+
+        log.info("Received request to retrieve user with ID {}", id);
 
         return ResponseEntity.ok(userService.getUserById(id));
     }

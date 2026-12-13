@@ -2,6 +2,8 @@ package com.chatop.controller;
 
 import jakarta.validation.Valid;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -36,6 +38,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Tag(name = "Authentification", description = "Inscription, connexion et profil utilisateur")
 public class AuthController {
 
+        private static final Logger log = LoggerFactory.getLogger(AuthController.class);
+
         private final AuthService authService;
 
         /**
@@ -60,6 +64,8 @@ public class AuthController {
         public ResponseEntity<AuthResponse> register(
                         @Valid @RequestBody RegisterRequest request) {
 
+                log.info("Received request to register a new user");
+
                 return ResponseEntity.status(HttpStatus.CREATED)
                                 .body(authService.register(request));
         }
@@ -78,6 +84,8 @@ public class AuthController {
         public ResponseEntity<AuthResponse> login(
                         @Valid @RequestBody LoginRequest request) {
 
+                log.info("Received user login request");
+
                 return ResponseEntity.ok(authService.login(request));
         }
 
@@ -95,6 +103,8 @@ public class AuthController {
         @GetMapping("/me")
         public ResponseEntity<UserResponse> me(
                         @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
+
+                log.info("Received request to retrieve current user profile");
 
                 Integer userId = Integer.valueOf(jwt.getSubject());
 

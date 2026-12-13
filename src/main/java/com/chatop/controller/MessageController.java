@@ -2,6 +2,8 @@ package com.chatop.controller;
 
 import jakarta.validation.Valid;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -32,6 +34,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Tag(name = "Messages", description = "Envoi de messages concernant les locations")
 @SecurityRequirement(name = "bearerAuth")
 public class MessageController {
+
+    private static final Logger log = LoggerFactory.getLogger(MessageController.class);
 
     private final MessageService messageService;
 
@@ -65,6 +69,8 @@ public class MessageController {
             @Valid @RequestBody MessageRequest request,
 
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt) {
+
+        log.info("Received request to send a message");
 
         Integer userId = Integer.valueOf(jwt.getSubject());
 

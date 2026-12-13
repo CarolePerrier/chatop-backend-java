@@ -1,8 +1,19 @@
 package com.chatop.entity;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "messages")
@@ -20,8 +31,8 @@ public class Message {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(length = 2000, nullable = false)
-    private String message;
+    @Column(name = "message", length = 2000, nullable = false)
+    private String content;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -30,6 +41,7 @@ public class Message {
     private LocalDateTime updatedAt;
 
     public Message() {
+        // Constructeur sans argument requis par JPA.
     }
 
     public Integer getId() {
@@ -53,11 +65,11 @@ public class Message {
     }
 
     public String getMessage() {
-        return message;
+        return content;
     }
 
     public void setMessage(String message) {
-        this.message = message;
+        this.content = message;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -70,13 +82,13 @@ public class Message {
 
     @PrePersist
     public void prePersist() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         createdAt = now;
         updatedAt = now;
-    }
+}
 
     @PreUpdate
     public void preUpdate() {
-        updatedAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now(ZoneOffset.UTC);
     }
 }
