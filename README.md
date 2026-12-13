@@ -38,7 +38,8 @@ L'objectif est de développer une API REST sécurisée, maintenable et document�
 | Maven | Gestion des dépendances et du build |
 | Swagger / OpenAPI | Documentation interactive de l'API |
 | Jakarta Validation | Validation des données |
-| JUnit | Tests automatisés |
+| JUnit 5 | Tests automatisés |
+| Mockito | Simulation des dépendances pour les tests unitaires |
 | Postman | Tests fonctionnels de l'API |
 | cURL | Tests fonctionnels de l'API en ligne de commande |
 | Git / GitHub | Gestion de versions |
@@ -445,7 +446,13 @@ Le niveau de journalisation applicative peut être modifié avec la variable d'e
 
 ### 12.1. Tests automatisés
 
-Avant d'exécuter les tests, vérifier que MySQL est démarré et que les variables d'environnement sont configurées.
+Les tests automatisés reposent sur JUnit 5 et Mockito.
+
+Les tests unitaires permettent de vérifier le comportement des classes
+de manière isolée, notamment en simulant leurs dépendances avec Mockito.
+
+Avant d'exécuter l'ensemble des tests, vérifier que MySQL est démarré
+et que les variables d'environnement sont configurées.
 
 Sous Windows :
 
@@ -463,13 +470,28 @@ Les tests automatisés couvrent :
 
 - Le chargement du contexte Spring Boot.
 - Le fonctionnement du hachage et de la vérification des mots de passe avec BCrypt.
+- Les quatre controllers REST et leurs neuf endpoints.
+- La transmission des paramètres aux services.
+- L'extraction de l'identifiant utilisateur depuis le JWT dans les controllers concernés.
+- Les codes de statut HTTP et les corps des réponses dans les scénarios nominaux.
+- Le fonctionnement des entités JPA et de leurs méthodes testées.
 
-Résultat de la dernière campagne de tests Maven :
+Les tests unitaires suivent le principe Arrange / Act / Assert (AAA) :
+
+- Arrange : préparation des données et des dépendances simulées.
+- Act : exécution de la méthode testée.
+- Assert : vérification des résultats et des interactions attendues.
+
+Résultat de la dernière campagne de tests Maven du 13 décembre 2026 :
 
 ```text
-Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
+
+Les tests unitaires des controllers ne remplacent pas les tests
+fonctionnels de l'API, notamment pour la validation des requêtes HTTP,
+la sécurité Spring Security et la persistance des données.
 
 ### 12.2. Tests fonctionnels
 
@@ -567,7 +589,42 @@ SonarQube Cloud exploite notamment ce rapport pour mesurer la couverture et anal
 
 [Tableau de bord SonarQube Cloud](https://sonarcloud.io/dashboard?id=CarolePerrier_chatop-backend-java)
 
-Lors de l'analyse validée du 11 décembre 2026, le Quality Gate était réussi, avec 0 problème signalé, 0 % de duplication et 23,3 % de couverture SonarQube. Ces indicateurs constituent un instantané, pas une garantie d'absence de défauts. La couverture automatisée reste un axe d'amélioration.
+#### Résultats de la couverture JaCoCo
+
+La campagne de tests automatisés du 13 décembre 2026 a permis
+d'améliorer la couverture du code, notamment au niveau des controllers
+et des entités JPA.
+
+| Indicateur | Couverture |
+|---|---:|
+| Instructions — ensemble du projet | 34 % |
+| Branches — ensemble du projet | 1 % |
+| Controllers | 100 % |
+| Configuration | 98 % |
+| DTO | 82 % |
+| Entités | 42 % |
+| Sécurité | 23 % |
+| Services | 9 % |
+| Exceptions | 6 % |
+| Mappers | 3 % |
+
+La couverture des instructions des quatre controllers atteint 100 %.
+
+#### Résultats SonarQube Cloud
+
+Lors de l'analyse validée du 11 décembre 2026, le Quality Gate était
+réussi, avec 0 problème signalé, 0 % de duplication et 23,3 % de
+couverture SonarQube.
+
+Les indicateurs JaCoCo et SonarQube reposent sur des métriques
+différentes et ne sont donc pas directement comparables.
+
+Ces résultats constituent un instantané de la qualité du projet,
+et non une garantie d'absence de défauts.
+
+L'augmentation de la couverture des tests de la logique métier,
+des exceptions et des branches conditionnelles reste un axe
+d'amélioration identifié.
 
 ### 12.4. Intégration continue
 
@@ -625,7 +682,7 @@ Ce projet est destiné à un environnement pédagogique local. Une mise en produ
 |---|---|
 | `v1.0.0` | Première version fonctionnelle du backend |
 | `v1.1.0` | Refactorisation, sécurisation, amélioration de la maintenabilité et intégration des outils de qualité logicielle |
-| `v1.1.1` | Journalisation des controllers, validation des endpoints avec cURL, corrections SonarQube locales et harmonisation des dates en UTC |
+| `v1.1.1` | Journalisation des controllers, validation des endpoints avec cURL, corrections SonarQube locales, harmonisation des dates en UTC, enrichissement des tests automatisés avec JUnit et Mockito et amélioration de la couverture JaCoCo |
 
 ## 15. Auteur
 
